@@ -1,0 +1,1875 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Smart Sign Language Translator Glove — كلمات بالحركة</title>
+<style>
+:root{
+  --bg:#0e131a; --bg2:#141b24; --card:#18212c; --card2:#1d2733; --line:#283545; --text:#e9eff6; --muted:#94a4b8;
+  --accent:#4cc2ff; --accent-ink:#03202f; --ok:#3ddc97; --warn:#ffb547; --bad:#ff6b6b; --demo:#b28cff;
+  --chart-bg:#10171f; --grid:#1f2b39; --glove:#5b6b80; --shadow:0 1px 2px rgba(0,0,0,.35);
+  --c-x:#ff6b6b; --c-y:#3ddc97; --c-z:#4cc2ff; --radius:14px;
+}
+[data-theme=light]{
+  --bg:#f3f5f8; --bg2:#e9eef4; --card:#ffffff; --card2:#f7f9fb; --line:#dae1ea; --text:#16202b; --muted:#5a6879;
+  --accent:#0a7fc2; --accent-ink:#ffffff; --ok:#0f8f59; --warn:#a96400; --bad:#cf3535; --demo:#7b4fd6;
+  --chart-bg:#fbfcfd; --grid:#e5eaf0; --glove:#8b9bb0; --shadow:0 1px 3px rgba(16,24,40,.08);
+  --c-x:#dc4040; --c-y:#0f9460; --c-z:#1b78c8;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,"Segoe UI",Tahoma,"Noto Sans Arabic","Noto Naskh Arabic",Arial,sans-serif;line-height:1.55;font-size:15px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:8px 14px;font-weight:600;cursor:pointer;white-space:nowrap}
+button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+button.ghost:hover:not(:disabled){background:var(--card2)}
+button.danger{background:transparent;color:var(--bad);border:1px solid color-mix(in srgb,var(--bad) 45%,transparent)}
+button.small{padding:4px 10px;font-size:13px;border-radius:8px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible,[role=tab]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+select,input[type=text],input[type=number],textarea{background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:7px 10px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px}
+.mono{font-family:ui-monospace,Consolas,"Cascadia Mono",monospace;direction:ltr;unicode-bidi:isolate}
+.muted{color:var(--muted)} .small{font-size:13px} .hidden{display:none!important}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row.between{justify-content:space-between}
+.grow{flex:1}
+
+/* header */
+header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1280px;margin:0 auto;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.brand{display:flex;gap:10px;align-items:center;margin-inline-end:auto}
+.brand svg{width:34px;height:34px;flex:none}
+.brand h1{font-size:17px;margin:0;line-height:1.2}
+.brand p{margin:0;font-size:12px;color:var(--muted)}
+.statusbar{max-width:1280px;margin:0 auto;padding:0 16px 10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 11px;font-size:13px;background:var(--card)}
+.pill .dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}
+.pill.ok .dot{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 25%,transparent)}
+.pill.warn .dot{background:var(--warn)} .pill.bad .dot{background:var(--bad)} .pill.demo .dot{background:var(--demo)}
+.pill.busy .dot{background:var(--accent);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+
+main{max-width:1280px;margin:0 auto;padding:12px 16px 40px;display:grid;gap:14px}
+nav.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav.tabs button{background:transparent;color:var(--muted);border-radius:10px 10px 0 0;padding:9px 16px;border-bottom:2px solid transparent}
+nav.tabs button[aria-selected=true]{color:var(--text);border-bottom-color:var(--accent);background:var(--card)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);min-width:0}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.card h2{font-size:15px;margin:0;font-weight:700}
+.card h3{font-size:14px;margin:14px 0 6px}
+.grid{display:grid;gap:14px}
+.g-main{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+.g-2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.g-teach{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+@media (max-width:900px){.g-main,.g-2,.g-teach{grid-template-columns:1fr}}
+.badge{font-size:12px;border-radius:999px;padding:2px 9px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.badge.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.badge.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
+.badge.acc{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,transparent)}
+.badge.demo{color:var(--demo);border-color:color-mix(in srgb,var(--demo) 40%,transparent)}
+
+/* alerts */
+#alerts{display:grid;gap:8px}
+.alert{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-inline-start:4px solid var(--accent);background:var(--card);border-radius:12px;padding:10px 12px}
+.alert.warn{border-inline-start-color:var(--warn)} .alert.bad{border-inline-start-color:var(--bad)} .alert.ok{border-inline-start-color:var(--ok)}
+.alert b{display:block;margin-bottom:2px}
+.alert .x{margin-inline-start:auto;background:transparent;color:var(--muted);padding:0 6px;font-size:18px}
+.alert ul{margin:4px 0 0;padding-inline-start:18px}
+
+/* word */
+.wordcard{display:flex;flex-direction:column}
+.bigword{font-size:clamp(48px,9vw,92px);font-weight:800;text-align:center;line-height:1.15;min-height:1.3em;margin:10px 0 6px;letter-spacing:.5px}
+.bigword.flash{animation:flash .7s ease-out}
+@keyframes flash{0%{transform:scale(.85);color:var(--accent)}100%{transform:scale(1)}}
+.conf{display:flex;align-items:center;gap:10px;margin:4px 0 10px}
+.bar{flex:1;height:10px;border-radius:99px;background:var(--card2);border:1px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.bar.ok i{background:var(--ok)} .bar.warn i{background:var(--warn)} .bar.bad i{background:var(--bad)}
+
+/* pose */
+.posewrap{position:relative}
+#pose3d{width:100%;height:260px;display:block;border-radius:12px;background:var(--chart-bg)}
+.readouts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.ro{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:6px 10px;text-align:center}
+.ro small{display:block;color:var(--muted);font-size:12px}
+.ro b{font-size:20px}
+.ro.dim b{color:var(--muted)}
+.note{font-size:12.5px;color:var(--muted);background:var(--card2);border:1px dashed var(--line);border-radius:10px;padding:7px 10px;margin-top:8px}
+
+/* charts */
+.chartbox{margin-top:6px}
+.chartbox .row{margin-bottom:4px}
+.chartbox canvas{width:100%;height:190px;display:block;border-radius:10px;background:var(--chart-bg);cursor:crosshair}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.legend i{width:12px;height:3px;border-radius:2px;display:inline-block}
+.legend b{font-family:ui-monospace,Consolas,monospace;direction:ltr;min-width:62px;display:inline-block;text-align:left}
+.frozen-tag{color:var(--warn);font-weight:700;font-size:13px}
+
+/* tables & lists */
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:start}
+th{color:var(--muted);font-weight:600;font-size:13px}
+.logwrap{max-height:290px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.logwrap thead th{position:sticky;top:0;background:var(--card)}
+.vlist{display:grid;gap:8px}
+.vitem{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--card2)}
+.vitem .w{font-size:18px;font-weight:700;min-width:84px}
+.vitem .how{flex:1;font-size:13px;color:var(--muted)}
+.vitem.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.vitem.off{opacity:.55}
+.prog{height:6px;border-radius:9px;background:var(--line);overflow:hidden;width:90px}
+.prog i{display:block;height:100%;background:var(--accent)}
+.form{display:grid;gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;background:var(--card2)}
+.form label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.settings label.set{display:grid;gap:4px;margin:8px 0}
+.settings label.set>span{display:flex;justify-content:space-between;font-size:14px}
+.settings label.chk{display:flex;gap:8px;align-items:center;margin:8px 0}
+
+/* teach */
+.recstage{border:1px dashed var(--line);border-radius:12px;padding:14px;text-align:center;margin:10px 0;background:var(--card2)}
+#recBig{font-size:46px;font-weight:800;min-height:62px}
+#recPreview{width:100%;height:120px;display:block;border-radius:10px;background:var(--chart-bg)}
+.samples{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.samp{position:relative;border:1px solid var(--line);border-radius:10px;padding:4px;background:var(--card2)}
+.samp canvas{width:100%;height:46px;display:block}
+.samp small{display:block;text-align:center;color:var(--muted);font-size:11px}
+.samp button{position:absolute;top:2px;inset-inline-end:2px;padding:0 6px;font-size:13px;background:var(--card);color:var(--bad);border:1px solid var(--line)}
+
+/* wizard */
+.steps{display:flex;gap:6px;list-style:none;padding:0;margin:0 0 14px;counter-reset:s;flex-wrap:wrap}
+.steps li{flex:1;min-width:120px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--muted);counter-increment:s}
+.steps li::before{content:counter(s) ". "}
+.steps li.on{border-color:var(--accent);color:var(--text);font-weight:700}
+.steps li.done{color:var(--ok)}
+.checks{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
+.checks li{display:flex;gap:8px;align-items:center}
+.checks li::before{content:"○";width:20px;text-align:center;color:var(--muted)}
+.checks li.ok::before{content:"✓";color:var(--ok);font-weight:800}
+.checks li.bad::before{content:"✕";color:var(--bad);font-weight:800}
+.meter{height:14px;border-radius:9px;background:var(--card2);border:1px solid var(--line);overflow:hidden;position:relative}
+.meter i{position:absolute;inset-block:0;inset-inline-start:0;background:var(--ok);transition:width .2s}
+.meter.moving i{background:var(--warn)}
+
+details.card summary{cursor:pointer;font-weight:700}
+footer{max-width:1280px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font-size:13px}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:0 5px;font-size:12px;font-family:inherit}
+.honest{border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);background:color-mix(in srgb,var(--warn) 8%,var(--card));border-radius:12px;padding:10px 12px;font-size:14px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="14" fill="var(--accent)" opacity=".16"/><path d="M22 50V30l-4-8a3 3 0 0 1 5-3l4 7V14a3 3 0 0 1 6 0v12-15a3 3 0 0 1 6 0v15-12a3 3 0 0 1 6 0v14-9a3 3 0 0 1 6 0v19c0 9-6 16-15 16h-2c-6 0-12-3-12-4z" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round"/><rect x="29" y="34" width="12" height="8" rx="1.5" fill="var(--accent)"/></svg>
+      <div>
+        <h1>Smart Sign Language Translator Glove</h1>
+        <p>قفاز ذكي يحوّل <b>حركات الإيد</b> لكلمات منطوقة — كلمات بالحركة، مش ترجمة كاملة للغة الإشارة</p>
+      </div>
+    </div>
+    <button id="btnConnect">🔌 اتصل بالحساس</button>
+    <button id="btnReconnect" class="ghost hidden">↻ إعادة الاتصال</button>
+    <button id="btnDemo" class="ghost">▶ وضع تجريبي</button>
+    <button id="btnMute" class="ghost" title="كتم/تشغيل الصوت" aria-label="كتم الصوت">🔊</button>
+    <button id="btnTheme" class="ghost" title="الوضع الفاتح/الداكن" aria-label="تبديل الوضع">🌓</button>
+  </div>
+  <div class="statusbar" aria-live="polite">
+    <span id="pillConn" class="pill"><i class="dot"></i><span id="connTxt">غير متصل</span></span>
+    <span class="pill"><span class="muted">المعدل:</span> <b id="rateTxt" class="mono">— Hz</b></span>
+    <span class="pill"><span class="muted">العينات:</span> <b id="cntTxt" class="mono">0</b></span>
+    <span class="pill" id="pillSensor"><i class="dot"></i><span id="sensorTxt">الحساس: —</span></span>
+    <span class="pill"><span class="muted">firmware:</span> <span id="fwTxt">—</span></span>
+    <span class="pill"><span class="muted">المعايرة:</span> <span id="calTxt">—</span></span>
+  </div>
+</header>
+
+<main>
+  <div id="alerts" aria-live="assertive"></div>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="dash" aria-selected="true">لوحة التشغيل</button>
+    <button role="tab" data-tab="calib" aria-selected="false">المعايرة</button>
+    <button role="tab" data-tab="teach" aria-selected="false">وضع التعليم</button>
+    <button role="tab" data-tab="settings" aria-selected="false">الإعدادات</button>
+    <button role="tab" data-tab="about" aria-selected="false">عن المشروع</button>
+  </nav>
+
+  <!-- ================= DASHBOARD ================= -->
+  <section id="tab-dash" class="tabpanel grid">
+    <div class="grid g-main">
+      <div class="card wordcard">
+        <div class="card-h"><h2>الكلمة المتعرَّف عليها</h2><span id="srcBadge" class="badge">—</span></div>
+        <div id="bigWord" class="bigword">—</div>
+        <div class="conf"><span class="small muted">درجة الثقة</span><div id="confBar" class="bar"><i id="confFill"></i></div><b id="confTxt" class="mono">—</b></div>
+        <div id="wordMeta" class="muted small">اعمل حركة من الحركات المعرّفة وهتظهر الكلمة هنا وتتنطق.</div>
+        <div class="row" style="margin-top:auto;padding-top:10px">
+          <button id="btnRepeat" class="ghost small">🔊 انطقها تاني</button>
+          <button id="btnClearWord" class="ghost small">مسح</button>
+          <span class="muted small grow" style="text-align:end">درجة الثقة تقديرية من الخوارزمية، مش احتمال إحصائي.</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>وضعية الإيد (ثلاثي الأبعاد)</h2>
+          <div class="row"><label class="row small"><input type="checkbox" id="chkYaw"> إظهار Yaw</label><button id="btnZeroYaw" class="ghost small">صفّر Yaw</button></div></div>
+        <div class="posewrap"><canvas id="pose3d" aria-label="رسم ثلاثي الأبعاد لوضعية الإيد"></canvas></div>
+        <div class="readouts">
+          <div class="ro"><small>Roll (لفّ الساعد)</small><b id="roRoll" class="mono">—</b></div>
+          <div class="ro"><small>Pitch (الصوابع لفوق/لتحت)</small><b id="roPitch" class="mono">—</b></div>
+          <div class="ro dim" id="roYawBox"><small>Yaw (غير دقيق)</small><b id="roYaw" class="mono">—</b></div>
+        </div>
+        <div class="note">Roll و Pitch محسوبين بمرشّح تكميلي (Complementary filter) بيجمع الجيروسكوب والمقياس. <b>Yaw مش دقيق</b>: الـ MPU6050 ملوش magnetometer، فالـ Yaw بيتحسب من تكامل الجيروسكوب بس وبيزحف مع الوقت، علشان كده مستخدمش في التعرّف.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <h2>القراءات الحية</h2>
+        <div class="row">
+          <span id="frozenTag" class="frozen-tag hidden">⏸ متوقف مؤقتاً</span>
+          <label class="row small">النافذة
+            <select id="selWindow"><option value="5">5 ث</option><option value="10" selected>10 ث</option><option value="20">20 ث</option><option value="30">30 ث</option><option value="60">60 ث</option></select></label>
+          <button id="btnFreeze" class="ghost small">⏸ إيقاف مؤقت (Freeze)</button>
+        </div>
+      </div>
+      <div class="chartbox">
+        <div class="row between"><b>التسارع — Accelerometer <span class="muted small">(بالـ g)</span></b>
+          <div class="legend" id="legA"></div></div>
+        <canvas id="chartA" dir="ltr" aria-label="رسم التسارع"></canvas>
+      </div>
+      <div class="chartbox" style="margin-top:12px">
+        <div class="row between"><b>السرعة الزاوية — Gyroscope <span class="muted small">(درجة/ثانية)</span></b>
+          <div class="legend" id="legG"></div></div>
+        <canvas id="chartG" dir="ltr" aria-label="رسم الجيروسكوب"></canvas>
+        <div class="muted small" style="margin-top:4px">الخطوط المنقّطة = حدّ الهزّة (±<span id="thrTxt">80</span> °/ث). المحور الأفقي بالثواني (0 = الآن). مرّر الماوس على الرسم علشان تقرا القيم عند أي لحظة.</div>
+      </div>
+    </div>
+
+    <div class="grid g-2">
+      <div class="card">
+        <div class="card-h"><h2>السجل</h2>
+          <div class="row"><button id="btnExpLog" class="ghost small">⬇ تصدير السجل CSV</button><button id="btnExpData" class="ghost small">⬇ تصدير القراءات CSV</button><button id="btnClearLog" class="ghost small">مسح</button></div></div>
+        <div class="logwrap"><table><thead><tr><th>الوقت</th><th>الكلمة</th><th>الثقة</th><th>المصدر</th></tr></thead><tbody id="logBody"></tbody></table></div>
+        <div class="muted small" style="margin-top:6px">القراءات المحفوظة للتصدير: <b id="sessTxt" class="mono">0</b> سطر (بحد أقصى 30 دقيقة).</div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>الكلمات والحركات</h2><span class="muted small">"جرّب" بتعرض الكلمة وتنطقها من غير حساس</span></div>
+        <div class="muted small" style="margin-bottom:8px">ركّب الحساس على ضهر الإيد وسهم X المرسوم على البوردة ناحية الصوابع.</div>
+        <div id="vocabDash" class="vlist"></div>
+      </div>
+    </div>
+
+    <details class="card">
+      <summary>التشخيص (للمطوّرين)</summary>
+      <pre id="dbg" class="mono small muted" style="white-space:pre-wrap;margin:8px 0 0"></pre>
+    </details>
+  </section>
+
+  <!-- ================= CALIBRATION ================= -->
+  <section id="tab-calib" class="tabpanel hidden">
+    <div class="card">
+      <div class="card-h"><h2>معالج المعايرة</h2><span class="muted small">بيشيل انحراف الجيروسكوب (bias) وبيتأكد إن القراءات سليمة</span></div>
+      <ol class="steps" id="wSteps"><li>تجهيز</li><li>ثبات</li><li>معايرة</li><li>تحقّق</li></ol>
+
+      <div class="wstep" data-step="1">
+        <p>حط القفاز على سطح مستوي وثابت (ترابيزة)، <b>والكف لتحت</b>، وماتلمسوش.</p>
+        <ul class="checks">
+          <li id="c1conn">الحساس متصل (أو الوضع التجريبي شغّال)</li>
+          <li id="c1data">البيانات بتوصل بمعدل كويس (أكتر من 40 عينة/ث)</li>
+          <li id="c1flat">القفاز مسطّح والكف لتحت (az ≈ +1 g)</li>
+        </ul>
+        <div class="row"><button id="w1Next">التالي ←</button><span class="muted small">شرط "المسطّح" اختياري، بس بيخلّي التحقق أدق.</span></div>
+      </div>
+
+      <div class="wstep hidden" data-step="2">
+        <p>سيب القفاز ثابت تماماً. المؤشر لازم يفضل أخضر ثانية كاملة.</p>
+        <div class="meter" id="stillMeter"><i id="stillFill"></i></div>
+        <p class="mono small muted" id="stillTxt">—</p>
+        <div class="row"><button id="w2Start" disabled>ابدأ المعايرة</button><button id="w2Back" class="ghost">→ رجوع</button></div>
+      </div>
+
+      <div class="wstep hidden" data-step="3">
+        <p id="w3Msg">بنبعت أمر المعايرة <kbd>c</kbd> للـ firmware… ماتحرّكش القفاز.</p>
+        <div class="bar"><i id="w3Prog"></i></div>
+        <p class="muted small" id="w3Sub"></p>
+        <div class="row"><button id="w3Retry" class="ghost hidden">أعد المحاولة</button></div>
+      </div>
+
+      <div class="wstep hidden" data-step="4">
+        <p id="w4Msg">بنقيس ثانيتين بعد المعايرة…</p>
+        <table id="w4Table"><thead><tr><th>البند</th><th>القيمة المقاسة</th><th>المقبول</th><th>النتيجة</th></tr></thead><tbody id="w4Body"></tbody></table>
+        <div class="row" style="margin-top:10px"><button id="w4Done">تمام</button><button id="w4Retry" class="ghost">أعد المعايرة</button></div>
+        <p class="muted small">القيم دي مقاسة لحظياً من البيانات اللي واصلة دلوقتي (في الوضع التجريبي هي بيانات مصطنعة).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TEACH ================= -->
+  <section id="tab-teach" class="tabpanel hidden">
+    <div class="grid g-teach">
+      <div class="card">
+        <div class="card-h"><h2>الكلمات</h2><button id="btnAddWord" class="small">+ كلمة جديدة</button></div>
+        <div id="wordForm" class="form hidden">
+          <input type="hidden" id="wfId">
+          <label>الكلمة (اللي هتظهر)<input type="text" id="wfText" maxlength="40" placeholder="مثلاً: شكراً"></label>
+          <label>النطق (لو مختلف عن المكتوب)<input type="text" id="wfSpeak" maxlength="80" placeholder="اختياري"></label>
+          <label>وصف الحركة<input type="text" id="wfHow" maxlength="140" placeholder="مثلاً: دايرة بالإيد في الهوا"></label>
+          <div class="row"><button id="wfSave" class="small">حفظ</button><button id="wfCancel" class="ghost small">إلغاء</button></div>
+        </div>
+        <div id="teachList" class="vlist"></div>
+        <div class="row" style="margin-top:12px">
+          <label class="row small">طريقة التعرّف
+            <select id="selMode"><option value="hybrid">مختلط: القواعد + المُتعلَّم</option><option value="rules">القواعد الجاهزة بس</option><option value="learned">المُتعلَّم بس</option></select></label>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button id="btnExpVocab" class="ghost small">⬇ نسخة احتياطية (JSON)</button>
+          <label class="ghost small" style="border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer">⬆ استيراد<input type="file" id="fileVocab" accept="application/json,.json" hidden></label>
+          <button id="btnResetVocab" class="danger small">استرجاع الافتراضي</button>
+        </div>
+        <p class="muted small">كل كلمة بتحتاج من <b>5 لـ 10 عينات</b> علشان تتفعّل في التعرّف المُتعلَّم. الكلمات الخمسة الأساسية شغّالة بقواعد جاهزة لحد ما تسجّلّها عينات، وساعتها العينات بتاخد الأولوية. كل حاجة بتتحفظ في المتصفح ده بس.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h2>تسجيل عينات: <span id="recWordName" class="muted">اختار كلمة من القايمة</span></h2><span id="recBadge" class="badge">—</span></div>
+        <ol class="small muted" style="margin:0;padding-inline-start:18px">
+          <li>اختار الكلمة واضغط "سجّل عينة".</li>
+          <li>بعد العدّ التنازلي اعمل الحركة مرة واحدة جوّه وقت التسجيل.</li>
+          <li>شوف الرسم، واحفظ العينة لو كويسة. كرّر من 5 لـ 10 مرات بتنويع بسيط.</li>
+        </ol>
+        <div class="row" style="margin-top:10px">
+          <label class="row small">مدة العينة
+            <select id="recDur"><option value="1">1.0 ث</option><option value="1.5">1.5 ث</option><option value="2" selected>2.0 ث</option><option value="2.5">2.5 ث</option><option value="3">3.0 ث</option></select></label>
+          <button id="btnRecord" disabled>⏺ سجّل عينة</button>
+        </div>
+        <div class="recstage"><div id="recBig">—</div><div class="bar"><i id="recProg"></i></div><div id="recMsg" class="muted small" style="margin-top:6px">جاهز</div></div>
+        <canvas id="recPreview" dir="ltr"></canvas>
+        <div class="row" style="margin-top:8px"><button id="btnRecKeep" disabled>✓ احفظ العينة</button><button id="btnRecDrop" class="ghost" disabled>✕ تجاهل</button><span id="recInfo" class="muted small"></span></div>
+        <h3>العينات المحفوظة (<span id="sampCount">0</span>/10)</h3>
+        <div id="sampList" class="samples"></div>
+        <h3>اختبار جودة التعلّم</h3>
+        <div class="row"><button id="btnCV" class="ghost small">اختبر بطريقة Leave-one-out</button><span class="muted small">بيصنّف كل عينة محفوظة بباقي العينات (أقرب جار بـ DTW).</span></div>
+        <div id="cvOut" class="small" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SETTINGS ================= -->
+  <section id="tab-settings" class="tabpanel hidden">
+    <div class="grid g-2 settings">
+      <div class="card">
+        <h2>النطق</h2>
+        <label class="chk"><input type="checkbox" id="setMute"> كتم الصوت</label>
+        <label class="set"><span>الصوت</span><select id="setVoice"></select></label>
+        <label class="set"><span>السرعة <b id="rateVal" class="mono">1.0×</b></span><input type="range" id="setRate" min="0.5" max="1.8" step="0.1"></label>
+        <div class="row"><button id="btnTestVoice" class="ghost small">جرّب الصوت</button><span id="voiceInfo" class="muted small"></span></div>
+      </div>
+      <div class="card">
+        <h2>التعرّف</h2>
+        <label class="set"><span>حدّ الهزّة (°/ث) <b id="vSwingT" class="mono"></b></span><input type="range" id="setSwingT" min="30" max="250" step="5"></label>
+        <label class="set"><span>عدد الهزّات المطلوبة <b id="vMinSw" class="mono"></b></span><input type="range" id="setMinSw" min="2" max="6" step="1"></label>
+        <label class="set"><span>أقل درجة ثقة للإعلان <b id="vMinConf" class="mono"></b></span><input type="range" id="setMinConf" min="0" max="0.9" step="0.05"></label>
+        <label class="set"><span>فترة الانتظار بعد كل كلمة <b id="vCool" class="mono"></b></span><input type="range" id="setCool" min="600" max="3000" step="100"></label>
+        <label class="set"><span>سماحية المُتعلَّم (أكبر = أسهل يتعرّف وأخطاء أكتر) <b id="vSens" class="mono"></b></span><input type="range" id="setSens" min="0.6" max="1.6" step="0.05"></label>
+        <label class="set"><span>معامل المرشّح التكميلي α <b id="vAlpha" class="mono"></b></span><input type="range" id="setAlpha" min="0.9" max="0.995" step="0.005"></label>
+        <button id="btnResetRec" class="ghost small">استرجاع القيم الافتراضية</button>
+      </div>
+      <div class="card">
+        <h2>العرض والاتصال</h2>
+        <label class="set"><span>الوضع</span><select id="setTheme"><option value="auto">تلقائي (حسب الجهاز)</option><option value="dark">داكن</option><option value="light">فاتح</option></select></label>
+        <label class="chk"><input type="checkbox" id="setAutoRe"> إعادة الاتصال تلقائياً لما الكابل يرجع</label>
+        <div class="row"><button id="btnSendR" class="ghost small" disabled>أعد تهيئة الحساس (r)</button><button id="btnSendS" class="ghost small" disabled>اطلب الحالة (s)</button></div>
+        <p class="muted small">الأمرين دول في firmware v2 بس. الـ firmware القديم بيفهم <kbd>c</kbd> بس، والصفحة شغّالة مع الاتنين.</p>
+      </div>
+      <div class="card">
+        <h2>البيانات</h2>
+        <p class="muted small">الإعدادات والكلمات والعينات محفوظة في المتصفح ده (localStorage) ومابتتبعتش لأي مكان.</p>
+        <button id="btnWipe" class="danger small">امسح كل البيانات المحفوظة</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ABOUT ================= -->
+  <section id="tab-about" class="tabpanel hidden">
+    <div class="grid g-2">
+      <div class="card">
+        <h2>Smart Sign Language Translator Glove</h2>
+        <p class="honest"><b>حدود المشروع بوضوح:</b> القفاز فيه حساس حركة واحد (MPU6050) على ضهر الإيد. الحساس ده بيقيس <b>حركة الإيد واتجاهها</b> بس، ومابيقيسش شكل الصوابع. علشان كده النظام بيتعرّف على <b>مجموعة صغيرة من الكلمات المرتبطة بحركات</b> ("كلمات بالحركة")، وهو <b>مش ترجمة كاملة للغة الإشارة</b>.</p>
+        <table>
+          <tr><th>الجامعة</th><td>جامعة المنيا الأهلية</td></tr>
+          <tr><th>المادة</th><td>الأنظمة المدمجة (Embedded Systems)</td></tr>
+          <tr><th>الفريق</th><td>Fsociety</td></tr>
+          <tr><th>الإشراف</th><td>م. سلمان محمد — د. إيناس الجداوي</td></tr>
+        </table>
+        <h3>أعضاء الفريق</h3>
+        <ol class="small" style="columns:2;margin:0">
+          <li>طه عبد السميع طه أحمد</li><li>محمد خزاعي عزات محمد</li><li>عيسى علي حامد عبد الموجود</li><li>طه محمد طه مظهر</li><li>حازم محمد سيد محمود</li>
+          <li>أحمد السعودي جاد الكريم جودة</li><li>عبد الله محمد عمر محمد</li><li>محمد أحمد قياتي عبد الغني</li><li>يوسف سيد سعد عبد الغني</li><li>فارس محمد أحمد زايد</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h2>التوصيلات</h2>
+        <table>
+          <thead><tr><th>MPU6050</th><th>ESP32 Dev Module</th></tr></thead>
+          <tbody><tr><td>VCC</td><td>3.3V</td></tr><tr><td>GND</td><td>GND</td></tr><tr><td>SDA</td><td>GPIO21</td></tr><tr><td>SCL</td><td>GPIO22</td></tr><tr><td>AD0</td><td>GND (العنوان 0x68)</td></tr></tbody>
+        </table>
+        <h3>صيغة البيانات</h3>
+        <p class="small">USB Serial بسرعة 115200، 50 سطر في الثانية: <code class="mono">ms,ax,ay,az,gx,gy,gz</code> — التسارع بالـ g والجيروسكوب بالدرجة/ثانية. السطور اللي بتبدأ بـ <code class="mono">#</code> رسائل حالة. الأوامر: <kbd>c</kbd> معايرة، <kbd>r</kbd> إعادة تهيئة، <kbd>s</kbd> حالة، <kbd>p</kbd> اختبار.</p>
+        <h3>اختصارات</h3>
+        <p class="small"><kbd>Space</kbd> إيقاف/تشغيل الرسم — <kbd>M</kbd> كتم — <kbd>D</kbd> الوضع التجريبي</p>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>المتصفحات المدعومة للاتصال بالحساس: Google Chrome أو Microsoft Edge على الكمبيوتر (Web Serial). الوضع التجريبي شغّال في أي متصفح حديث.</footer>
+
+<script>
+// ===== RECOGNIZER START =====
+// Pure logic, no DOM. This block is extracted and tested in Node (tests/recognizer.test.js).
+const R2D = 180 / Math.PI, D2R = Math.PI / 180;
+const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+const avg = (arr) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0);
+function median(a) {
+  if (!a.length) return 0;
+  const s = [...a].sort((x, y) => x - y), m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+function percentile(a, p) {
+  if (!a.length) return 0;
+  const s = [...a].sort((x, y) => x - y);
+  return s[Math.min(s.length - 1, Math.max(0, Math.round(p * (s.length - 1))))];
+}
+
+// ---- serial line parser (same format for firmware v1 and v2) ----
+function parseLine(raw) {
+  const line = String(raw).replace(/\r/g, '').trim();
+  if (!line) return { type: 'empty' };
+  if (line[0] === '#') return { type: 'status', text: line.slice(1).trim() };
+  const parts = line.split(',');
+  if (parts.length !== 7 || parts.some((x) => x.trim() === '')) return { type: 'bad', line };
+  const p = parts.map(Number);
+  if (p.some((v) => !Number.isFinite(v))) return { type: 'bad', line };
+  return { type: 'sample', s: { t: p[0], ax: p[1], ay: p[2], az: p[3], gx: p[4], gy: p[5], gz: p[6] } };
+}
+
+// Counts direction reversals: the signal must go beyond +T, then beyond -T (or the opposite).
+function countSwings(vals, T) {
+  let state = 0, swings = 0;
+  for (const v of vals) {
+    if (v > T) { if (state === -1) swings++; state = 1; }
+    else if (v < -T) { if (state === 1) swings++; state = -1; }
+  }
+  return swings;
+}
+// Rhythm regularity of the reversals: coefficient of variation of the time between them (0 = perfectly regular)
+function rhythmCV(win, axis, T) {
+  let state = 0; const times = [];
+  for (const p of win) {
+    const v = p[axis];
+    if (v > T) { if (state === -1) times.push(p.t); state = 1; }
+    else if (v < -T) { if (state === 1) times.push(p.t); state = -1; }
+  }
+  if (times.length < 3) return 0;
+  const iv = times.slice(1).map((t, i) => t - times[i]), m = avg(iv);
+  return m > 0 ? Math.sqrt(avg(iv.map((x) => (x - m) ** 2))) / m : 0;
+}
+
+// ---- 1) rule-based recogniser (same rules as v1 + confidence + shake rejection) ----
+// Hand frame (sensor on the back of the hand, X toward the fingers):
+//   gy = wrist nod (fingers up/down), gz = side-to-side swing, gx = forearm twist
+//   ax > 0 = fingers pointing up, az < 0 = palm facing up
+class RuleRecognizer {
+  constructor() {
+    this.cfg = { swingT: 80, minSwings: 3, windowMs: 1200, stillSum: 30, holdMs: 600, cooldownMs: 1500, minDominance: 0.4, maxRhythmCV: 0.35, minConf: 0.45 };
+    this.allowed = null;               // Set of ids this recogniser may report (null = all)
+    this.reset();
+  }
+  reset() {
+    this.win = []; this.stillSince = 0; this.lastPose = null;
+    this.coolUntil = 0; this.staticBlockUntil = 0; this.lastT = 0;
+    this.debug = { swings: { gx: 0, gy: 0, gz: 0 }, still: false, pose: null, fingersUp: false, dominance: 0, cand: null, rejected: null };
+  }
+  ok(id) { return !this.allowed || this.allowed.has(id); }
+  suppress(untilT, staticMs = 0) {
+    this.coolUntil = Math.max(this.coolUntil, untilT);
+    this.staticBlockUntil = Math.max(this.staticBlockUntil, untilT + staticMs);
+    this.win = []; this.stillSince = 0;
+  }
+  fire(id, t, blockStaticMs, conf) {
+    this.coolUntil = t + this.cfg.cooldownMs;
+    this.staticBlockUntil = t + blockStaticMs;
+    this.win = []; this.stillSince = 0;
+    return { id, conf };
+  }
+  push(s) {
+    const c = this.cfg;
+    if (s.t < this.lastT) this.reset();       // board restarted: its clock went back
+    this.lastT = s.t;
+    if (s.t < this.coolUntil) return null;    // drop the tail of the last gesture
+    const w = this.win;
+    w.push(s);
+    while (w.length && s.t - w[0].t > c.windowMs) w.shift();
+    if (w.length < 15) return null;
+
+    const axes = ['gx', 'gy', 'gz'];
+    const swings = {}, energy = {}, p90 = {};
+    for (const a of axes) {
+      const vals = w.map((p) => p[a]);
+      swings[a] = countSwings(vals, c.swingT);
+      const absv = vals.map(Math.abs);
+      energy[a] = avg(absv);
+      p90[a] = percentile(absv, 0.9);
+    }
+    const tot = energy.gx + energy.gy + energy.gz || 1;
+    const fingersUp = avg(w.map((p) => p.ax)) > 0.5;
+    const last = w.slice(-15);
+    const stillE = avg(last.map((p) => Math.abs(p.gx) + Math.abs(p.gy) + Math.abs(p.gz)));
+    const still = last.length >= 12 && stillE < c.stillSum;
+    const mAx = avg(last.map((p) => p.ax)), mAz = avg(last.map((p) => p.az));
+    let pose = null;
+    if (mAx > 0.75) pose = 'wait';
+    else if (mAz < -0.75) pose = 'please';
+    this.debug = { swings, still, pose, fingersUp, dominance: 0, cand: null, rejected: null, stillE };
+
+    // moving gestures: the axis with the most energy among those that swung enough
+    let best = null;
+    for (const a of axes) if (swings[a] >= c.minSwings && (!best || energy[a] > energy[best])) best = a;
+    if (best) {
+      const dom = energy[best] / tot;
+      this.debug.dominance = dom;
+      let id = null;
+      if (best === 'gy') id = 'yes';
+      else if (best === 'gz') id = fingersUp ? 'hello' : 'no';
+      else if (best === 'gx' && fingersUp) id = 'no';
+      // reject random shaking: a real gesture swings one axis, with a regular rhythm
+      const otherSw = Math.max(...axes.filter((k) => k !== best).map((k) => swings[k]));
+      const cv = rhythmCV(w, best, c.swingT);
+      this.debug.rhythmCV = cv;
+      if (id && (dom < c.minDominance || cv > c.maxRhythmCV || (dom < 0.55 && otherSw >= 2) || (dom < 0.5 && otherSw >= 1))) {
+        this.debug.rejected = 'random shake (dom ' + dom.toFixed(2) + ', rhythm cv ' + cv.toFixed(2) + ', other-axis swings ' + otherSw + ')';
+        id = null;
+      }
+      if (id) {
+        const domScore = clamp((dom - c.minDominance) / (0.9 - c.minDominance));
+        const ampScore = clamp((p90[best] / c.swingT - 1) / 1.2);
+        const swScore = clamp((swings[best] - c.minSwings + 1) / 2);
+        const conf = clamp(0.4 + 0.6 * (0.45 * domScore + 0.35 * ampScore + 0.2 * swScore));
+        this.debug.cand = { id, conf };
+        if (this.ok(id) && conf >= c.minConf) return this.fire(id, s.t, 2500, conf);
+      }
+    }
+
+    // held poses: still for a moment in a recognised pose, fires once per pose
+    if (still) {
+      if (!this.stillSince) this.stillSince = s.t;
+      if (pose && this.ok(pose) && pose !== this.lastPose && s.t - this.stillSince >= c.holdMs && s.t >= this.staticBlockUntil) {
+        const m = pose === 'wait' ? mAx : -mAz;
+        const conf = clamp(0.45 + 0.55 * (0.6 * clamp((m - 0.75) / 0.2) + 0.4 * clamp(1 - stillE / c.stillSum)));
+        this.debug.cand = { id: pose, conf };
+        if (conf >= c.minConf) { this.lastPose = pose; return this.fire(pose, s.t, 0, conf); }
+      }
+    } else {
+      this.stillSince = 0;
+      this.lastPose = null;
+    }
+    return null;
+  }
+}
+
+// ---- 2) learned recogniser: templates + Dynamic Time Warping ----
+const FEAT_W = [1, 1, 1, 0.8, 0.8, 0.8];
+function featOf(s) { return [s.gx / 200, s.gy / 200, s.gz / 200, s.ax, s.ay, s.az]; }
+function resample(frames, n) {
+  if (!frames.length) return [];
+  if (frames.length === 1) return Array.from({ length: n }, () => frames[0].slice());
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const x = (i * (frames.length - 1)) / (n - 1), i0 = Math.floor(x), i1 = Math.min(frames.length - 1, i0 + 1), f = x - i0;
+    out.push(frames[i0].map((v, k) => v + (frames[i1][k] - v) * f));
+  }
+  return out;
+}
+function frameDist(a, b, w) {
+  let s = 0;
+  for (let k = 0; k < a.length; k++) { const d = a[k] - b[k]; s += w[k] * d * d; }
+  return Math.sqrt(s);
+}
+// DTW with a Sakoe-Chiba band, normalised by path length (n + m)
+function dtw(a, b, band = 6, w = FEAT_W) {
+  const n = a.length, m = b.length, INF = 1e18;
+  let prev = new Float64Array(m + 1).fill(INF), cur = new Float64Array(m + 1).fill(INF);
+  prev[0] = 0;
+  for (let i = 1; i <= n; i++) {
+    cur.fill(INF);
+    const jc = Math.round((i * m) / n), j0 = Math.max(1, jc - band), j1 = Math.min(m, jc + band);
+    for (let j = j0; j <= j1; j++) cur[j] = frameDist(a[i - 1], b[j - 1], w) + Math.min(prev[j], cur[j - 1], prev[j - 1]);
+    const tmp = prev; prev = cur; cur = tmp;
+  }
+  return prev[m] / (n + m);
+}
+// raw samples [{t,ax..gz}] -> stored template.
+// Quiet time before the movement is cut, and quiet time after it is cut to 300 ms, so the
+// template starts with the gesture (better alignment, lower latency). Held poses are kept whole.
+function trimQuiet(samples, onE = 45) {
+  const e = samples.map((s) => Math.abs(s.gx) + Math.abs(s.gy) + Math.abs(s.gz));
+  const first = e.findIndex((v) => v > onE);
+  if (first < 0) return samples;
+  let last = e.length - 1; while (last > first && e[last] <= onE) last--;
+  const a = Math.max(0, first - 5), b = Math.min(samples.length - 1, last + 15);
+  return b - a + 1 >= 15 ? samples.slice(a, b + 1) : samples;
+}
+function makeTemplate(rawSamples, frames = 32) {
+  const samples = trimQuiet(rawSamples);
+  const f = samples.map(featOf);
+  return {
+    frames: resample(f, frames).map((r) => r.map((v) => Math.round(v * 1000) / 1000)),
+    energy: Math.round(avg(samples.map((s) => Math.abs(s.gx) + Math.abs(s.gy) + Math.abs(s.gz))) * 10) / 10,
+    durationMs: samples.length ? samples[samples.length - 1].t - samples[0].t + 20 : 0,
+    created: Date.now(),
+  };
+}
+
+class LearnedRecognizer {
+  constructor() {
+    this.cfg = { minSamples: 5, maxSamples: 10, frames: 32, band: 6, stepMs: 60, sensitivity: 1, minConf: 0.45, cooldownMs: 1500, stillEnergy: 30 };
+    this.models = [];
+    this.reset();
+  }
+  reset() {
+    this.buf = []; this.lastEval = -1e12; this.coolUntil = 0; this.pending = null;
+    this.latch = new Set(); this.lastT = 0; this.debug = { cands: [], pending: null };
+  }
+  suppress(untilT) { this.coolUntil = Math.max(this.coolUntil, untilT); this.pending = null; this.buf = []; }
+  static buildModel(word, cfg) {
+    const S = word.samples.filter((s) => s && Array.isArray(s.frames) && s.frames.length);
+    const frames = S.map((s) => s.frames);
+    const loo = frames.map((fi, i) => {
+      let m = Infinity;
+      frames.forEach((fj, j) => { if (i !== j) m = Math.min(m, dtw(fi, fj, cfg.band)); });
+      return m;
+    }).filter(Number.isFinite);
+    const mu = avg(loo), sd = Math.sqrt(avg(loo.map((d) => (d - mu) ** 2)));
+    const energy = median(S.map((s) => s.energy));
+    return {
+      id: word.id, frames, mu, sd, thr: Math.max(mu + 3 * sd, 2.2 * mu, 0.08),
+      dur: Math.max(400, median(S.map((s) => s.durationMs))), energy, isStatic: energy < cfg.stillEnergy * 1.2,
+    };
+  }
+  setWords(words) {
+    this.models = words
+      .filter((w) => w.samples && w.samples.length >= this.cfg.minSamples)
+      .map((w) => LearnedRecognizer.buildModel(w, this.cfg));
+    this.reset();
+  }
+  activeIds() { return new Set(this.models.map((m) => m.id)); }
+  push(s) {
+    const c = this.cfg;
+    if (s.t < this.lastT) this.reset();
+    this.lastT = s.t;
+    const e = Math.abs(s.gx) + Math.abs(s.gy) + Math.abs(s.gz);
+    this.buf.push({ t: s.t, f: featOf(s), e });
+    const keep = Math.max(1000, ...this.models.map((m) => m.dur)) + 300;
+    while (this.buf.length && s.t - this.buf[0].t > keep) this.buf.shift();
+    if (this.latch.size) {                     // a held pose fires once until the hand moves again
+      const recent = this.buf.filter((p) => s.t - p.t <= 300);
+      if (recent.length >= 5 && avg(recent.map((p) => p.e)) > c.stillEnergy * 1.5) this.latch.clear();
+    }
+    if (!this.models.length || s.t < this.coolUntil) return null;
+    if (s.t - this.lastEval < c.stepMs) return null;
+    this.lastEval = s.t;
+
+    const cands = [];
+    for (const m of this.models) {
+      if (this.latch.has(m.id)) continue;
+      const win = this.buf.filter((p) => p.t > s.t - m.dur);
+      if (win.length < 5 || win[win.length - 1].t - win[0].t < 0.85 * m.dur - 40) continue;
+      const E = avg(win.map((p) => p.e));
+      if (m.isStatic ? E > c.stillEnergy * 1.5 : E < 0.4 * m.energy || E > 3 * m.energy) continue;   // energy gate
+      const fr = resample(win.map((p) => p.f), c.frames);
+      let d = Infinity;
+      for (const t of m.frames) d = Math.min(d, dtw(fr, t, c.band));
+      cands.push({ id: m.id, d, ratio: d / (m.thr * c.sensitivity), isStatic: m.isStatic });
+    }
+    cands.sort((a, b) => a.ratio - b.ratio);
+    this.debug.cands = cands.slice(0, 3);
+
+    let hit = null;
+    if (cands.length && cands[0].ratio < 1) {
+      const b = cands[0], sec = cands.find((x) => x.id !== b.id);
+      const margin = sec ? clamp((sec.ratio - b.ratio) / sec.ratio) : clamp(1 - b.ratio);
+      const conf = clamp(0.6 * (1 - b.ratio) + 0.4 * margin);
+      if (conf >= c.minConf) hit = { id: b.id, conf, ratio: b.ratio, isStatic: b.isStatic };
+    }
+    // peak picking: wait until the distance stops falling, then fire once
+    const P = this.pending;
+    if (hit) {
+      if (!P) { this.pending = { ...hit, t0: s.t, rises: 0 }; this.debug.pending = this.pending; return null; }
+      if (hit.id === P.id) { if (hit.ratio < P.ratio) Object.assign(P, hit, { rises: 0 }); else P.rises++; }
+      else if (hit.ratio < P.ratio) { this.pending = { ...hit, t0: P.t0, rises: 0 }; return null; }
+      else P.rises++;
+      if (this.pending.rises >= 2 || s.t - this.pending.t0 >= 450) return this.firePending(s.t);
+      return null;
+    }
+    if (P) return this.firePending(s.t);
+    return null;
+  }
+  firePending(t) {
+    const P = this.pending;
+    this.pending = null; this.debug.pending = null;
+    this.coolUntil = t + this.cfg.cooldownMs;
+    this.buf = [];
+    if (P.isStatic) this.latch.add(P.id);
+    return { id: P.id, conf: P.conf };
+  }
+}
+
+// leave-one-out 1-NN check over the stored samples
+function crossValidate(words, band = 6) {
+  const items = [];
+  words.forEach((w) => (w.samples || []).forEach((s, i) => items.push({ id: w.id, f: s.frames, i })));
+  const per = {}, conf = {};
+  let correct = 0;
+  items.forEach((it, i) => {
+    let best = null, bd = Infinity;
+    items.forEach((o, j) => { if (i !== j) { const d = dtw(it.f, o.f, band); if (d < bd) { bd = d; best = o.id; } } });
+    per[it.id] = per[it.id] || { n: 0, ok: 0 };
+    per[it.id].n++;
+    if (best === it.id) { per[it.id].ok++; correct++; }
+    else { const k = it.id + '→' + best; conf[k] = (conf[k] || 0) + 1; }
+  });
+  return { total: items.length, correct, per, confusions: conf };
+}
+
+// ---- 3) engine: rules + learned together ----
+class Engine {
+  constructor() {
+    this.rule = new RuleRecognizer(); this.learned = new LearnedRecognizer(); this.mode = 'hybrid'; this.vocab = [];
+    this.cfg = { arbitrationMs: 1500 }; this.pendingRule = null; this.stillRun = 0; this.arbitrate = false;
+  }
+  setVocab(v) {
+    this.vocab = v;
+    const enabled = v.filter((w) => w.enabled !== false);
+    this.learned.setWords(this.mode === 'rules' ? [] : enabled);
+    const L = this.learned.activeIds();
+    this.rule.allowed = new Set(enabled.filter((w) => w.builtin && (this.mode === 'rules' || !L.has(w.id))).map((w) => w.id));
+    // with learned words present, a rule result waits until the movement ends, so a taught word that
+    // looks like a built-in gesture (e.g. a zigzag that also swings side to side) can win.
+    this.arbitrate = this.mode === 'hybrid' && L.size > 0 && this.rule.allowed.size > 0;
+    this.pendingRule = null;
+  }
+  setMode(m) { this.mode = m; this.setVocab(this.vocab); }
+  reset() { this.rule.reset(); this.learned.reset(); this.pendingRule = null; this.stillRun = 0; }
+  push(s) {
+    const r = this.mode !== 'learned' ? this.rule.push(s) : null;
+    const l = this.mode !== 'rules' ? this.learned.push(s) : null;
+    const cd = Math.max(this.rule.cfg.cooldownMs, this.learned.cfg.cooldownMs);
+    this.stillRun = Math.abs(s.gx) + Math.abs(s.gy) + Math.abs(s.gz) < this.rule.cfg.stillSum ? this.stillRun + 1 : 0;
+    if (l) {                                                     // a taught word wins over a waiting rule result
+      this.pendingRule = null;
+      this.rule.suppress(s.t + cd, 1000);
+      return { ...l, source: 'learned', t: s.t };
+    }
+    if (r) {
+      if (!this.arbitrate) { this.learned.suppress(s.t + cd); return { ...r, source: 'rules', t: s.t }; }
+      this.pendingRule = { ...r, source: 'rules', since: s.t };
+      this.stillRun = 0;
+      return null;
+    }
+    const P = this.pendingRule;
+    if (P && (this.stillRun >= 15 || s.t - P.since >= this.cfg.arbitrationMs)) {
+      this.pendingRule = null;
+      this.learned.suppress(s.t + cd);
+      return { id: P.id, conf: P.conf, source: 'rules', t: s.t };
+    }
+    return null;
+  }
+}
+
+// ---- complementary filter: roll / pitch (yaw = gyro integration only, drifts) ----
+const wrap180 = (a) => ((((a + 180) % 360) + 360) % 360) - 180;
+class ComplementaryFilter {
+  constructor(alpha = 0.98) { this.alpha = alpha; this.reset(); }
+  reset() { this.roll = 0; this.pitch = 0; this.yaw = 0; this.lastT = null; this.init = false; }
+  update(s) {
+    const accRoll = Math.atan2(s.ay, s.az) * R2D;
+    const accPitch = Math.atan2(s.ax, Math.hypot(s.ay, s.az)) * R2D;   // + = fingers up
+    if (!this.init) { this.roll = accRoll; this.pitch = accPitch; this.lastT = s.t; this.init = true; return this; }
+    let dt = (s.t - this.lastT) / 1000;
+    this.lastT = s.t;
+    if (!(dt > 0 && dt < 0.25)) dt = 0.02;
+    const amag = Math.hypot(s.ax, s.ay, s.az);
+    const a = Math.abs(amag - 1) > 0.25 ? 0.995 : this.alpha;           // trust the accelerometer less while it is shaken
+    const cp = Math.cos(this.pitch * D2R);
+    const aRoll = 1 - (1 - a) * cp * cp;                                  // roll from gravity is meaningless near pitch ±90
+    const rg = this.roll + s.gx * dt;
+    this.roll = wrap180(rg + (1 - aRoll) * wrap180(accRoll - rg));
+    this.pitch = a * (this.pitch - s.gy * dt) + (1 - a) * accPitch;      // +gy turns the fingers down
+    this.yaw = wrap180(this.yaw + s.gz * dt);
+    return this;
+  }
+}
+
+// ---- synthetic motion generator (demo mode + tests). Physically consistent: gyro is integrated into the gravity vector ----
+function mulberry32(a) {
+  return function () { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const POSE = { FLAT: [0, 0, 1], UP: [0.966, 0, 0.259], PALMUP: [0, 0.02, -1] };
+function rotateVec(v, wRad, dt) {   // rotate v about axis w by angle -|w|dt (body sees gravity turn the other way)
+  const n = Math.hypot(wRad[0], wRad[1], wRad[2]);
+  if (n < 1e-9) return v;
+  const k = [wRad[0] / n, wRad[1] / n, wRad[2] / n], ang = -n * dt, c = Math.cos(ang), s = Math.sin(ang);
+  const kxv = [k[1] * v[2] - k[2] * v[1], k[2] * v[0] - k[0] * v[2], k[0] * v[1] - k[1] * v[0]];
+  const kv = k[0] * v[0] + k[1] * v[1] + k[2] * v[2];
+  return [0, 1, 2].map((i) => v[i] * c + kxv[i] * s + k[i] * kv * (1 - c));
+}
+class Synth {
+  constructor(seed = 1) {
+    this.rnd = mulberry32(seed); this.t = 0; this.dt = 20; this.u = [0, 0, 1];
+    this.queue = []; this.seg = null; this.segT = 0; this.home = POSE.FLAT;
+    this.noiseG = 1.2; this.noiseA = 0.008; this.bias = [0, 0, 0]; this.tr = [0, 0, 0]; this.lastW = [0, 0, 0];
+  }
+  gauss() { let u = 0; while (!u) u = this.rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * this.rnd()); }
+  enqueue(segs) { this.queue.push(...segs); }
+  clear() { this.queue = []; this.seg = null; this.segT = 0; }
+  idle() { return !this.seg && !this.queue.length; }
+  step() {
+    if (this.seg && this.segT >= this.seg.ms) { if (this.seg.target) this.home = this.seg.target; this.seg = null; }
+    if (!this.seg && this.queue.length) { this.seg = this.queue.shift(); this.segT = 0; }
+    const seg = this.seg, w = [0, 0, 0];
+    let target = this.home, k = 3.5;
+    if (seg) {
+      const x = this.segT / seg.ms;
+      const env = x < 0.15 ? Math.sin((x / 0.15) * Math.PI / 2) ** 2 : x > 0.85 ? Math.sin(((1 - x) / 0.15) * Math.PI / 2) ** 2 : 1;
+      const ts = this.segT / 1000;
+      if (seg.type === 'osc') { for (const c of seg.comps) w[c.axis] += c.amp * env * Math.sin(2 * Math.PI * c.f * ts + (c.ph || 0)); target = null; }
+      else if (seg.type === 'rot') { w[seg.axis] += ((seg.deg * Math.PI) / (2 * seg.ms / 1000)) * Math.sin(Math.PI * x); target = null; }
+      else if (seg.type === 'tremor') {
+        for (let i = 0; i < 3; i++) { this.tr[i] = 0.85 * this.tr[i] + 0.15 * this.gauss() * seg.amp * 2.2; w[i] += this.tr[i] * env; }
+        target = null;
+      } else if (seg.type === 'rest') { target = seg.target || this.home; k = seg.k || 3.5; }
+    }
+    if (target) {   // smooth pull toward a pose: w = -k (u x target)
+      const u = this.u, t = target, n = Math.hypot(...t);
+      const tt = [t[0] / n, t[1] / n, t[2] / n];
+      const cr = [u[1] * tt[2] - u[2] * tt[1], u[2] * tt[0] - u[0] * tt[2], u[0] * tt[1] - u[1] * tt[0]];
+      for (let i = 0; i < 3; i++) w[i] += -k * cr[i] * R2D;
+    }
+    const dt = this.dt / 1000;
+    this.u = rotateVec(this.u, w.map((d) => d * D2R), dt);
+    const un = Math.hypot(...this.u); this.u = this.u.map((v) => v / un);
+    const dw = w.map((v, i) => (v - this.lastW[i]) / dt); this.lastW = w;
+    this.t += this.dt; this.segT += this.dt;
+    const lin = dw.map((v) => v * 0.00004);       // a small linear-acceleration term from the hand's own motion
+    return {
+      t: this.t,
+      ax: this.u[0] + lin[1] + this.gauss() * this.noiseA, ay: this.u[1] + lin[2] + this.gauss() * this.noiseA, az: this.u[2] + lin[0] * 0.3 + this.gauss() * this.noiseA,
+      gx: w[0] + this.bias[0] + this.gauss() * this.noiseG, gy: w[1] + this.bias[1] + this.gauss() * this.noiseG, gz: w[2] + this.bias[2] + this.gauss() * this.noiseG,
+    };
+  }
+}
+const lerp = (a, b, r) => a + (b - a) * r;
+// Each gesture = list of segments. `scale` lets tests make weak versions.
+const GESTURES = {
+  yes: (r, sc = 1) => [{ type: 'osc', ms: lerp(1200, 1500, r()), comps: [{ axis: 1, amp: lerp(150, 230, r()) * sc, f: lerp(2.1, 2.9, r()) }] }],
+  no: (r, sc = 1) => [{ type: 'osc', ms: lerp(1250, 1500, r()), comps: [{ axis: 2, amp: lerp(150, 220, r()) * sc, f: lerp(1.9, 2.6, r()) }] }],
+  noTwist: (r, sc = 1) => [{ type: 'rest', ms: 700, target: POSE.UP, k: 4 }, { type: 'osc', ms: lerp(1250, 1500, r()), comps: [{ axis: 0, amp: lerp(160, 230, r()) * sc, f: lerp(1.9, 2.6, r()) }] }, { type: 'rest', ms: 800, target: POSE.FLAT, k: 4 }],
+  hello: (r, sc = 1) => [{ type: 'rest', ms: 650, target: POSE.UP, k: 4 }, { type: 'osc', ms: lerp(1150, 1300, r()), comps: [{ axis: 2, amp: lerp(160, 230, r()) * sc, f: lerp(2.0, 2.7, r()) }] }, { type: 'rest', ms: 800, target: POSE.FLAT, k: 4 }],
+  wait: (r, hold = 1300) => [{ type: 'rest', ms: 650, target: POSE.UP, k: 4 }, { type: 'rest', ms: hold, target: POSE.UP, k: 4 }, { type: 'rest', ms: 800, target: POSE.FLAT, k: 4 }],
+  please: (r, hold = 1300) => [{ type: 'rot', ms: lerp(700, 850, r()), axis: 0, deg: 180 }, { type: 'rest', ms: hold, target: POSE.PALMUP, k: 4 }, { type: 'rot', ms: 750, axis: 0, deg: -180 }, { type: 'rest', ms: 500, target: POSE.FLAT, k: 4 }],
+  // extra patterns used for custom words in demo mode
+  circle: (r, sc = 1) => [{ type: 'osc', ms: lerp(1400, 1600, r()), comps: [{ axis: 0, amp: lerp(140, 180, r()) * sc, f: 1.3 }, { axis: 2, amp: lerp(140, 180, r()) * sc, f: 1.3, ph: Math.PI / 2 }] }],
+  twist: (r, sc = 1) => [{ type: 'osc', ms: lerp(1300, 1500, r()), comps: [{ axis: 0, amp: lerp(170, 230, r()) * sc, f: lerp(1.8, 2.3, r()) }] }],
+  zigzag: (r, sc = 1) => [{ type: 'osc', ms: lerp(1400, 1600, r()), comps: [{ axis: 2, amp: lerp(150, 190, r()) * sc, f: 1.2 }, { axis: 1, amp: lerp(110, 140, r()) * sc, f: 2.4 }] }],
+  push: (r, sc = 1) => [{ type: 'rot', ms: 450, axis: 1, deg: -55 * sc }, { type: 'rest', ms: 250 }, { type: 'rot', ms: 450, axis: 1, deg: 55 * sc }],
+  quiet: (r, ms = 2000) => [{ type: 'rest', ms, target: POSE.FLAT }],
+  tremor: (r, ms = 1500, amp = 150) => [{ type: 'tremor', ms, amp }],
+};
+const CUSTOM_PATTERNS = ['circle', 'twist', 'zigzag', 'push'];
+function demoScript(r) {
+  const rest = (ms) => GESTURES.quiet(r, ms);
+  return [...rest(2200), ...GESTURES.yes(r), ...rest(1900), ...GESTURES.no(r), ...rest(1900), ...GESTURES.hello(r), ...rest(1900),
+    ...GESTURES.wait(r, 1600), ...rest(1900), ...GESTURES.please(r, 1600), ...rest(2200), ...GESTURES.noTwist(r), ...rest(2000)];
+}
+function formatCsv(s) {
+  return `${Math.round(s.t)},${s.ax.toFixed(3)},${s.ay.toFixed(3)},${s.az.toFixed(3)},${s.gx.toFixed(1)},${s.gy.toFixed(1)},${s.gz.toFixed(1)}`;
+}
+
+if (typeof module === 'object' && module.exports) {
+  module.exports = { parseLine, countSwings, rhythmCV, trimQuiet, RuleRecognizer, LearnedRecognizer, Engine, ComplementaryFilter, Synth, GESTURES, CUSTOM_PATTERNS, demoScript, formatCsv, makeTemplate, dtw, resample, crossValidate, mulberry32, POSE, avg, median };
+}
+// ===== RECOGNIZER END =====
+</script>
+
+<script>
+'use strict';
+// ===================== APP =====================
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); Object.assign(e, props); kids.forEach((k) => e.append(k)); return e; };
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+const KEY_SET = 'glove.v2.settings', KEY_VOC = 'glove.v2.vocab';
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); return true; }
+    catch (e) { showAlert('warn', 'store', 'مش قادر أحفظ في المتصفح', 'التخزين المحلي مقفول (وضع التصفح الخفي؟) أو ممتلي. الشغل هيكمل بس مش هيتحفظ بعد ما تقفل الصفحة.'); return false; }
+  },
+};
+
+const DEFAULT_SETTINGS = { theme: 'auto', windowS: 10, voiceURI: '', rate: 1, mute: false, mode: 'hybrid', swingT: 80, minSwings: 3, cooldownMs: 1500, minConf: 0.45, sensitivity: 1, alpha: 0.98, autoReconnect: true, recDur: 2 };
+const DEFAULT_VOCAB = [
+  { id: 'yes', text: 'نعم', speak: 'نعم', how: 'هزّ الرسغ لفوق وتحت (نزّل وارفع الصوابع) كذا مرة بسرعة', builtin: true, enabled: true, samples: [] },
+  { id: 'no', text: 'لا', speak: 'لا', how: 'إيد مفرودة والكف لتحت: حرّكها يمين وشمال زي المسح • أو الصوابع لفوق ولفّ الساعد يمين وشمال', builtin: true, enabled: true, samples: [] },
+  { id: 'hello', text: 'مرحبا', speak: 'مرحبا', how: 'ارفع إيدك والصوابع لفوق وحرّكها يمين وشمال (سلام)', builtin: true, enabled: true, samples: [] },
+  { id: 'wait', text: 'انتظر', speak: 'انتظر', how: 'ارفع إيدك والصوابع لفوق وثبّتها حوالي ثانية', builtin: true, enabled: true, samples: [] },
+  { id: 'please', text: 'من فضلك', speak: 'من فضلك', how: 'اقلب الكف لفوق وثبّتها حوالي ثانية', builtin: true, enabled: true, samples: [] },
+];
+let settings = Object.assign({}, DEFAULT_SETTINGS, store.get(KEY_SET, {}));
+let vocab = loadVocab();
+function loadVocab() {
+  const v = store.get(KEY_VOC, null);
+  if (!Array.isArray(v)) return JSON.parse(JSON.stringify(DEFAULT_VOCAB));
+  return v.filter((w) => w && typeof w.id === 'string' && typeof w.text === 'string').map((w) => ({
+    id: w.id, text: w.text, speak: w.speak || w.text, how: w.how || '', builtin: !!w.builtin, enabled: w.enabled !== false,
+    samples: Array.isArray(w.samples) ? w.samples.filter((s) => s && Array.isArray(s.frames) && s.frames.length >= 8).slice(0, 10) : [],
+  }));
+}
+const saveSettings = () => store.set(KEY_SET, settings);
+const saveVocab = () => { store.set(KEY_VOC, vocab); engine.setVocab(vocab); };
+const wordById = (id) => vocab.find((w) => w.id === id);
+
+const engine = new Engine();
+const filter = new ComplementaryFilter(settings.alpha);
+function applySettings() {
+  const r = engine.rule.cfg, l = engine.learned.cfg;
+  r.swingT = settings.swingT; r.minSwings = settings.minSwings; r.cooldownMs = settings.cooldownMs; r.minConf = settings.minConf;
+  l.cooldownMs = settings.cooldownMs; l.minConf = settings.minConf; l.sensitivity = settings.sensitivity;
+  filter.alpha = settings.alpha;
+  engine.mode = settings.mode;
+  engine.setVocab(vocab);
+  $('thrTxt').textContent = settings.swingT;
+}
+
+// ---------------- theme ----------------
+const mq = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : null;
+function applyTheme() {
+  const t = settings.theme === 'auto' ? (mq && mq.matches ? 'light' : 'dark') : settings.theme;
+  document.documentElement.dataset.theme = t;
+  dirty = true;
+}
+if (mq && mq.addEventListener) mq.addEventListener('change', applyTheme);
+$('btnTheme').onclick = () => {
+  settings.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  $('setTheme').value = settings.theme; saveSettings(); applyTheme();
+};
+
+// ---------------- tabs ----------------
+function showTab(name) {
+  document.querySelectorAll('nav.tabs [role=tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+  document.querySelectorAll('.tabpanel').forEach((p) => p.classList.toggle('hidden', p.id !== 'tab-' + name));
+  currentTab = name; dirty = true;
+  if (name === 'calib') wizard.go(wizard.step || 1);
+}
+let currentTab = 'dash';
+document.querySelectorAll('nav.tabs [role=tab]').forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
+
+// ---------------- alerts (Arabic explanations) ----------------
+const alertsMap = new Map();
+function showAlert(kind, key, title, detail, list) {
+  clearAlert(key);
+  const box = el('div', { className: 'alert ' + kind, role: kind === 'bad' ? 'alert' : 'status' });
+  const body = el('div', {}, el('b', { textContent: title }), el('span', { textContent: detail || '' }));
+  if (list && list.length) { const ul = el('ul'); list.forEach((t) => ul.append(el('li', { textContent: t }))); body.append(ul); }
+  const x = el('button', { className: 'x', textContent: '×', title: 'إخفاء' });
+  x.onclick = () => clearAlert(key);
+  box.append(body, x);
+  $('alerts').prepend(box);
+  alertsMap.set(key, box);
+  if (kind === 'ok' || kind === 'info') setTimeout(() => { if (alertsMap.get(key) === box) clearAlert(key); }, 6000);
+}
+function clearAlert(key) { const b = alertsMap.get(key); if (b) { b.remove(); alertsMap.delete(key); } }
+const I2C_TIPS = ['اتأكد إن SDA متوصّل على GPIO21 و SCL على GPIO22.', 'اتأكد إن VCC على 3.3V والـ GND مشترك.', 'افحص اللحامات، خصوصاً طرف SDA: اللحام البارد (باهت ومش لامع) بيعمل اتصال متقطع.', 'جرّب تهز السلك بالراحة وأنت بتتفرّج على الرسم: لو القراءات بتقطع، المشكلة في التوصيل.'];
+
+// ---------------- connection state ----------------
+const conn = { kind: 'none', port: null, reader: null, readDone: null, lastPortInfo: null, firstDataTimer: 0, connectedAt: 0, badLines: 0, goodLines: 0, fw: '', sensor: 'unknown', userClosed: false };
+let demo = null;
+function setPill(id, cls, text) { const p = $(id); p.className = 'pill ' + (cls || ''); p.lastElementChild.textContent = text; }
+function updateConnUI() {
+  const k = conn.kind;
+  $('btnConnect').textContent = k === 'serial' ? '⏏ افصل' : '🔌 اتصل بالحساس';
+  $('btnDemo').textContent = k === 'demo' ? '■ إيقاف التجريبي' : '▶ وضع تجريبي';
+  $('btnReconnect').classList.toggle('hidden', !(k === 'none' && conn.lastPortInfo && 'serial' in navigator));
+  const canCmd = k !== 'none';
+  $('btnSendR').disabled = !canCmd; $('btnSendS').disabled = !canCmd;
+  $('btnRecord').disabled = !canCmd || !teach.wordId || teach.state === 'countdown' || teach.state === 'recording';
+  if (k === 'none') { setPill('pillConn', '', 'غير متصل'); setPill('pillSensor', '', 'الحساس: —'); }
+  else if (k === 'demo') setPill('pillConn', 'demo', 'وضع تجريبي (بيانات مصطنعة)');
+}
+
+// ---------------- data pipeline ----------------
+const hist = [];                 // last ~65 s for charts
+const HIST_MS = 65000;
+const session = [];              // export buffer (max 30 min)
+const SESSION_MAX = 90000;
+let arrivals = [], lastSampleAt = 0, sampleCount = 0, lastSample = null, dirty = true, calibState = '';
+
+function handleLine(line) {
+  const r = parseLine(line);
+  if (r.type === 'sample') { conn.goodLines++; onSample(r.s); }
+  else if (r.type === 'status') onStatus(r.text);
+  else if (r.type === 'bad') {
+    conn.badLines++;
+    if (conn.kind === 'serial' && conn.goodLines === 0 && conn.badLines > 25 && performance.now() - conn.connectedAt > 2500)
+      showAlert('bad', 'garbage', 'البيانات اللي واصلة مش مفهومة', 'الصفحة مستنية سطور بالشكل ms,ax,ay,az,gx,gy,gz بسرعة 115200.', ['اتأكد إنك رافع الـ firmware بتاع القفاز (sign_glove.ino) مش sketch تاني.', 'اتأكد إن Serial.begin(115200) في الكود.', 'جرّب تفصل وتوصّل تاني، أو تدوس زرار EN على البوردة.']);
+  }
+}
+
+function onSample(s) {
+  const now = performance.now();
+  if (hist.length && s.t < hist[hist.length - 1].t - 500) { hist.length = 0; filter.reset(); engine.reset(); }   // board restarted
+  filter.update(s);
+  s.roll = filter.roll; s.pitch = filter.pitch; s.yaw = filter.yaw;
+  hist.push(s);
+  while (hist.length && s.t - hist[0].t > HIST_MS) hist.shift();
+  if (session.length < SESSION_MAX) session.push([Date.now(), s.t, s.ax, s.ay, s.az, s.gx, s.gy, s.gz, +s.roll.toFixed(2), +s.pitch.toFixed(2)]);
+  arrivals.push(now); lastSampleAt = now; sampleCount++; lastSample = s;
+  if (conn.firstDataTimer) { clearTimeout(conn.firstDataTimer); conn.firstDataTimer = 0; clearAlert('nodata'); }
+  clearAlert('garbage');
+  wizard.onSample(s);
+  teach.onSample(s);
+  if (teach.state !== 'countdown' && teach.state !== 'recording') {
+    const r = engine.push(s);
+    if (r) announce(r);
+  }
+  dirty = true;
+}
+
+function onStatus(t) {
+  const low = t.toLowerCase();
+  if (low.startsWith('glove firmware')) { conn.fw = (t.match(/v[\d.]+/) || ['v2'])[0] + (low.includes('demo') ? ' (تجريبي)' : ''); $('fwTxt').textContent = conn.fw; }
+  else if (low.startsWith('mpu ok')) { conn.sensor = 'ok'; setPill('pillSensor', 'ok', 'الحساس: MPU6050 ' + (t.match(/0x[0-9a-f]+/i) || [''])[0]); clearAlert('i2c'); }
+  else if (low.startsWith('calibrating')) { calibState = 'running'; $('calTxt').textContent = 'جارية…'; }
+  else if (low.startsWith('cal ok')) { calibState = 'ok'; $('calTxt').textContent = 'تمت ✓ ' + new Date().toLocaleTimeString('ar-EG'); filter.reset(); }
+  else if (low.startsWith('cal fail')) {
+    calibState = 'fail'; $('calTxt').textContent = 'فشلت ✕';
+    const why = low.includes('moving') ? 'القفاز اتحرّك أثناء المعايرة. ثبّته على الترابيزة وجرّب تاني.' : low.includes('i2c') ? 'حصل خطأ في قراية الحساس أثناء المعايرة.' : 'الحساس مش جاهز.';
+    showAlert('warn', 'cal', 'المعايرة ما نجحتش', why + ' (الـ firmware رجّع للمعايرة القديمة المحفوظة)');
+  }
+  else if (low === 'ready') { if (calibState === 'running') { calibState = 'ok'; $('calTxt').textContent = 'تمت ✓ ' + new Date().toLocaleTimeString('ar-EG'); filter.reset(); } }
+  else if (low.startsWith('cal cleared')) $('calTxt').textContent = 'اتمسحت';
+  else if (low.includes('i2c') && (low.includes('error') || low.includes('err'))) {
+    conn.sensor = 'bad'; setPill('pillSensor', 'bad', 'الحساس: مش بيرد');
+    showAlert('bad', 'i2c', 'الـ ESP32 شغّال بس حساس MPU6050 مش بيرد على I2C', 'الـ firmware بيحاول يرجّع الاتصال لوحده. لو المشكلة فضلت:', I2C_TIPS);
+  }
+  else if (low.includes('mpu_not_found') || low.includes('mpu_config_failed')) {
+    conn.sensor = 'bad'; setPill('pillSensor', 'bad', 'الحساس: مش موجود');
+    showAlert('bad', 'i2c', 'مش لاقي حساس MPU6050 على العنوان 0x68', 'الـ firmware هيعيد المحاولة كل ثانية.', [...I2C_TIPS, 'لو طرف AD0 متوصّل على 3.3V العنوان بيبقى 0x69: وصّله على GND.']);
+  }
+  else if (low.startsWith('i2c recovered')) { conn.sensor = 'ok'; setPill('pillSensor', 'ok', 'الحساس: رجع ✓'); clearAlert('i2c'); showAlert('ok', 'i2cok', 'الحساس رجع يرد', 'اتصال I2C رجع طبيعي.'); }
+  wizard.onStatus(low);
+}
+
+// watchdog: real rate, stalled sensor, no data
+setInterval(() => {
+  const now = performance.now();
+  arrivals = arrivals.filter((t) => now - t <= 2000);
+  const rate = arrivals.length / 2;
+  $('rateTxt').textContent = conn.kind === 'none' ? '— Hz' : rate.toFixed(1) + ' Hz';
+  $('rateTxt').style.color = conn.kind !== 'none' && rate < 40 ? 'var(--warn)' : '';
+  $('cntTxt').textContent = sampleCount.toLocaleString('en-US');
+  $('sessTxt').textContent = session.length.toLocaleString('en-US');
+  if (conn.kind === 'serial') {
+    const gap = now - lastSampleAt;
+    if (lastSampleAt && gap > 1000) {
+      setPill('pillConn', 'warn', 'متصل — الحساس وقف (' + (gap / 1000).toFixed(0) + ' ث)');
+      if (!alertsMap.has('stall') && !alertsMap.has('i2c'))
+        showAlert('warn', 'stall', 'البيانات وقفت', 'البورد متصلة بس مفيش قراءات جديدة من أكتر من ثانية.', ['لو ظهر خطأ I2C: راجع اللحامات والتوصيلات.', 'جرّب زرار "أعد تهيئة الحساس (r)" من الإعدادات، أو دوس EN على البوردة.', 'لو بتعمل معايرة، استنى ثواني لحد ما تخلص.']);
+    } else if (lastSampleAt) {
+      setPill('pillConn', rate >= 40 ? 'ok' : 'warn', 'متصل' + (rate < 40 ? ' — المعدل أقل من المتوقع (50)' : ''));
+      clearAlert('stall');
+    }
+  }
+}, 250);
+
+// ---------------- Web Serial ----------------
+function explainOpenError(e) {
+  const m = (e && (e.name + ' ' + e.message)) || '';
+  if (/InvalidStateError/.test(m) || /already open/i.test(m)) return showAlert('warn', 'open', 'البورت مفتوح بالفعل', 'الصفحة دي متصلة بالبورت ده قبل كده. افصل الأول وبعدين اتصل تاني.');
+  if (/NetworkError|Failed to open|Access denied|busy/i.test(m))
+    return showAlert('bad', 'open', 'مش قادر أفتح البورت: غالباً برنامج تاني ماسكه', '', ['اقفل الـ Serial Monitor أو الـ Serial Plotter في Arduino IDE (ده السبب الأشهر).', 'اقفل أي تابة تانية في المتصفح متصلة بنفس البوردة.', 'لو بترفع كود دلوقتي، استنى الرفع يخلص.', 'افصل الكابل ووصّله تاني وجرّب.']);
+  if (/SecurityError/.test(m)) return showAlert('bad', 'open', 'المتصفح منع الوصول للـ USB', 'افتح الصفحة كملف على الجهاز أو من https أو localhost، ومن غير iframe.');
+  showAlert('bad', 'open', 'حصل خطأ وأنا بفتح البورت', m);
+}
+async function connectSerial(knownPort) {
+  if (!('serial' in navigator)) {
+    showAlert('bad', 'noserial', 'المتصفح ده مش بيدعم الاتصال بالـ USB (Web Serial)', 'افتح الصفحة على Google Chrome أو Microsoft Edge على كمبيوتر (ويندوز/ماك/لينكس). Firefox و Safari والموبايل مش بيدعموها.' + (window.isSecureContext ? '' : ' وكمان الصفحة لازم تتفتح كملف من الجهاز أو من https أو localhost.'), ['تقدر تعرض المشروع من غير حساس بزرار "وضع تجريبي".']);
+    return;
+  }
+  let port = knownPort;
+  if (!port) {
+    try { port = await navigator.serial.requestPort(); }
+    catch (e) {
+      if (e.name === 'NotFoundError') showAlert('info', 'pick', 'ما اخترتش بورت', 'لو القايمة كانت فاضية:', ['الكابل ممكن يكون كابل شحن بس (من غير داتا): جرّب كابل تاني.', 'ممكن درايفر الـ USB (CP210x أو CH340) مش متسطّب.', 'جرّب منفذ USB تاني في الجهاز.']);
+      else showAlert('bad', 'pick', 'حصل خطأ في اختيار البورت', e.message);
+      return;
+    }
+  }
+  if (conn.kind === 'demo') stopDemo();
+  try { await port.open({ baudRate: 115200, bufferSize: 8192 }); }
+  catch (e) { explainOpenError(e); return; }
+  ['open', 'pick', 'lost', 'noserial'].forEach(clearAlert);
+  conn.kind = 'serial'; conn.port = port; conn.userClosed = false; conn.badLines = 0; conn.goodLines = 0; conn.connectedAt = performance.now();
+  try { conn.lastPortInfo = port.getInfo(); } catch (e) { conn.lastPortInfo = {}; }
+  conn.fw = 'v1 (أو لسه بيقوم)'; $('fwTxt').textContent = conn.fw;
+  setPill('pillConn', 'busy', 'متصل — مستني بيانات…');
+  setPill('pillSensor', '', 'الحساس: —');
+  engine.reset(); filter.reset(); lastSampleAt = 0;
+  conn.firstDataTimer = setTimeout(() => {
+    showAlert('warn', 'nodata', 'متصل بس مفيش بيانات بتوصل', '', ['اتأكد إن الـ firmware اترفع على البوردة.', 'دوس زرار EN (Reset) على الـ ESP32.', 'لو ظهر خطأ I2C: الحساس مش بيرد، راجع التوصيلات.']);
+  }, 3500);
+  updateConnUI();
+  readLoop(port);
+}
+async function readLoop(port) {
+  const dec = new TextDecoderStream();
+  conn.readDone = port.readable.pipeTo(dec.writable).catch(() => {});
+  const reader = dec.readable.getReader();
+  conn.reader = reader;
+  let buf = '', err = null;
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += value;
+      if (buf.length > 20000) buf = buf.slice(-2000);
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) { handleLine(buf.slice(0, i)); buf = buf.slice(i + 1); }
+    }
+  } catch (e) { err = e; }
+  try { reader.releaseLock(); } catch (e) {}
+  await conn.readDone;
+  try { await port.close(); } catch (e) {}
+  const wasUser = conn.userClosed;
+  conn.kind = 'none'; conn.port = null; conn.reader = null;
+  if (conn.firstDataTimer) { clearTimeout(conn.firstDataTimer); conn.firstDataTimer = 0; }
+  ['stall', 'nodata'].forEach(clearAlert);
+  updateConnUI();
+  if (!wasUser) showAlert('bad', 'lost', 'الاتصال اتقطع', (err ? err.message + ' — ' : '') + 'الكابل اتشال، أو البوردة عملت إعادة تشغيل، أو الجهاز نام.', [settings.autoReconnect ? 'لو وصّلت نفس البوردة تاني هتتصل لوحدها.' : 'دوس "إعادة الاتصال" بعد ما توصّل الكابل.']);
+}
+async function disconnectSerial() {
+  conn.userClosed = true;
+  try { if (conn.reader) await conn.reader.cancel(); } catch (e) {}
+}
+async function sendCmd(ch) {
+  if (conn.kind === 'demo') { demo.write(ch); return true; }
+  if (conn.kind !== 'serial' || !conn.port || !conn.port.writable) return false;
+  try { const w = conn.port.writable.getWriter(); await w.write(new TextEncoder().encode(ch)); w.releaseLock(); return true; }
+  catch (e) { showAlert('warn', 'write', 'مقدرتش أبعت الأمر للبوردة', e.message); return false; }
+}
+const samePort = (info) => conn.lastPortInfo && info && info.usbVendorId === conn.lastPortInfo.usbVendorId && info.usbProductId === conn.lastPortInfo.usbProductId;
+async function reconnect() {
+  if (!('serial' in navigator)) return;
+  const ports = await navigator.serial.getPorts();
+  const p = ports.find((x) => samePort(x.getInfo())) || ports[0];
+  if (p) connectSerial(p); else connectSerial();
+}
+if ('serial' in navigator) {
+  navigator.serial.addEventListener('connect', (e) => {
+    if (settings.autoReconnect && conn.kind === 'none' && samePort(e.target.getInfo())) {
+      showAlert('info', 'reconn', 'البوردة رجعت', 'بعيد الاتصال تلقائياً…');
+      setTimeout(() => connectSerial(e.target), 600);
+    }
+  });
+}
+$('btnConnect').onclick = () => (conn.kind === 'serial' ? disconnectSerial() : connectSerial());
+$('btnReconnect').onclick = reconnect;
+$('btnSendR').onclick = () => sendCmd('r');
+$('btnSendS').onclick = () => sendCmd('s');
+
+// ---------------- demo device: speaks the same CSV protocol ----------------
+class DemoDevice {
+  constructor(onLine) {
+    this.onLine = onLine; this.synth = new Synth(20261218); this.synth.bias = [1.6, -0.9, 0.7];
+    this.auto = true; this.timer = 0; this.last = 0; this.calEnd = 0;
+  }
+  start() {
+    this.onLine('# glove firmware v2.0 (demo) csv=ms,ax,ay,az,gx,gy,gz rate=50Hz');
+    this.onLine('# mpu ok who=0x68');
+    this.onLine('# ready');
+    this.last = performance.now();
+    this.timer = setInterval(() => this.tick(), 20);
+  }
+  stop() { clearInterval(this.timer); }
+  tick() {
+    const now = performance.now();
+    let n = Math.floor((now - this.last) / 20);
+    if (n > 15) { this.last = now - 20; n = 1; }       // tab was in the background: don't flood
+    for (let i = 0; i < n; i++) {
+      this.last += 20;
+      if (this.synth.idle() && this.auto) this.synth.enqueue(demoScript(this.synth.rnd));
+      const s = this.synth.step();
+      if (this.calEnd && this.synth.t >= this.calEnd) this.finishCal();
+      this.onLine(formatCsv(s));
+    }
+  }
+  perform(segs) { this.synth.clear(); this.synth.enqueue([...GESTURES.quiet(this.synth.rnd, 250), ...segs, ...GESTURES.quiet(this.synth.rnd, 900)]); this.auto = false; clearTimeout(this.autoT); this.autoT = setTimeout(() => (this.auto = true), 9000); }
+  holdStill(ms) { this.synth.clear(); this.synth.enqueue(GESTURES.quiet(this.synth.rnd, ms)); this.auto = false; clearTimeout(this.autoT); this.autoT = setTimeout(() => (this.auto = true), ms + 500); }
+  write(str) {
+    for (const ch of String(str)) {
+      if (ch === 'c') { this.onLine('# calibrating'); this.calEnd = this.synth.t + 3000; this.calMoving = false; }
+      else if (ch === 'p') this.onLine('# pong');
+      else if (ch === 's') this.onLine(`# status sensor=ok bias=${this.synth.bias.map((b) => b.toFixed(3)).join(',')} uptime_ms=${this.synth.t}`);
+      else if (ch === 'r') this.onLine('# mpu ok who=0x68');
+      else if (ch === 'z') { this.synth.bias = [1.6, -0.9, 0.7]; this.onLine('# cal cleared'); }
+    }
+  }
+  finishCal() {
+    this.calEnd = 0;
+    const moving = !this.synth.idle() && this.auto;
+    if (moving) { this.onLine('# cal fail moving (hold the glove still and send c again)'); this.onLine('# ready'); return; }
+    const b = this.synth.bias;
+    this.onLine(`# cal ok gx=${b[0].toFixed(3)} gy=${b[1].toFixed(3)} gz=${b[2].toFixed(3)} noise=${this.synth.noiseG.toFixed(3)}`);
+    this.synth.bias = [0, 0, 0];
+    this.onLine('# ready');
+  }
+}
+function startDemo() {
+  if (conn.kind === 'serial') { showAlert('info', 'demo', 'افصل الحساس الأول', 'الوضع التجريبي بيشتغل لما مفيش حساس متصل.'); return; }
+  demo = new DemoDevice(handleLine);
+  conn.kind = 'demo'; conn.fw = ''; engine.reset(); filter.reset(); hist.length = 0;
+  updateConnUI(); renderVocab();
+  demo.start();
+  showAlert('info', 'demoinfo', 'الوضع التجريبي شغّال', 'البيانات دي مصطنعة بنفس صيغة الـ firmware، والكلمات بتتعرف بنفس الخوارزمية. مش قراءات حساس حقيقي.');
+}
+function stopDemo() { if (demo) demo.stop(); demo = null; conn.kind = 'none'; $('fwTxt').textContent = '—'; updateConnUI(); renderVocab(); }
+$('btnDemo').onclick = () => (conn.kind === 'demo' ? stopDemo() : startDemo());
+function demoPatternFor(id) {
+  if (GESTURES[id] && ['yes', 'no', 'hello', 'wait', 'please'].includes(id)) return id;
+  let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return CUSTOM_PATTERNS[h % CUSTOM_PATTERNS.length];
+}
+
+// ---------------- word display, log, export ----------------
+const logRows = [];
+let lastWord = null;
+const SRC_TXT = { rules: 'قواعد جاهزة', learned: 'مُتعلَّم (DTW)', manual: 'تجربة يدوية' };
+function announce(r) {
+  const w = wordById(r.id);
+  if (!w) return;
+  lastWord = w;
+  const big = $('bigWord');
+  big.textContent = w.text; big.classList.remove('flash'); void big.offsetWidth; big.classList.add('flash');
+  const pct = r.conf == null ? null : Math.round(r.conf * 100);
+  $('confFill').style.width = (pct == null ? 100 : pct) + '%';
+  $('confBar').className = 'bar ' + (pct == null ? '' : pct >= 70 ? 'ok' : pct >= 50 ? 'warn' : 'bad');
+  $('confTxt').textContent = pct == null ? '—' : pct + '%';
+  const b = $('srcBadge'); b.textContent = SRC_TXT[r.source] || r.source; b.className = 'badge ' + (r.source === 'learned' ? 'acc' : r.source === 'manual' ? '' : 'ok');
+  const time = new Date();
+  $('wordMeta').textContent = 'آخر كلمة: ' + time.toLocaleTimeString('ar-EG') + (conn.kind === 'demo' && r.source !== 'manual' ? ' — من بيانات الوضع التجريبي' : '');
+  logRows.unshift({ time, id: w.id, text: w.text, conf: pct, source: r.source, demo: conn.kind === 'demo' });
+  if (logRows.length > 2000) logRows.pop();
+  renderLog();
+  speak(w.speak || w.text);
+}
+function renderLog() {
+  const tb = $('logBody'); tb.textContent = '';
+  logRows.slice(0, 200).forEach((r) => {
+    const tr = el('tr');
+    tr.append(el('td', { className: 'mono small', textContent: r.time.toLocaleTimeString('en-GB') + '.' + String(r.time.getMilliseconds()).padStart(3, '0') }), el('td', { textContent: r.text }),
+      el('td', { className: 'mono', textContent: r.conf == null ? '—' : r.conf + '%' }), el('td', { className: 'small muted', textContent: (SRC_TXT[r.source] || r.source) + (r.demo ? ' • تجريبي' : '') }));
+    tb.append(tr);
+  });
+}
+function stamp() { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; }
+function download(name, text, type = 'text/csv;charset=utf-8') {
+  const blob = new Blob(['\ufeff' + text], { type });
+  const a = el('a', { href: URL.createObjectURL(blob), download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const csvCell = (v) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+$('btnExpLog').onclick = () => {
+  if (!logRows.length) return showAlert('info', 'exp', 'السجل فاضي', 'مفيش كلمات اتعرّفت لسه.');
+  const rows = [['iso_time', 'local_time', 'word_id', 'word', 'confidence_pct', 'source', 'demo_data']];
+  [...logRows].reverse().forEach((r) => rows.push([r.time.toISOString(), r.time.toLocaleTimeString('en-GB'), r.id, r.text, r.conf ?? '', r.source, r.demo ? 1 : 0]));
+  download(`glove_log_${stamp()}.csv`, rows.map((r) => r.map(csvCell).join(',')).join('\r\n'));
+};
+$('btnExpData').onclick = () => {
+  if (!session.length) return showAlert('info', 'exp', 'مفيش قراءات', 'اتصل بالحساس أو شغّل الوضع التجريبي الأول.');
+  const head = 'pc_epoch_ms,board_ms,ax_g,ay_g,az_g,gx_dps,gy_dps,gz_dps,roll_deg,pitch_deg';
+  download(`glove_readings_${stamp()}.csv`, head + '\r\n' + session.map((r) => r.join(',')).join('\r\n'));
+};
+$('btnClearLog').onclick = () => { logRows.length = 0; session.length = 0; renderLog(); };
+$('btnRepeat').onclick = () => lastWord && speak(lastWord.speak || lastWord.text);
+$('btnClearWord').onclick = () => { $('bigWord').textContent = '—'; $('confTxt').textContent = '—'; $('confFill').style.width = '0'; $('srcBadge').textContent = '—'; };
+
+// ---------------- vocabulary (dashboard + teach) ----------------
+function wordStatus(w) {
+  const n = w.samples.length, min = engine.learned.cfg.minSamples;
+  if (w.enabled === false) return ['متوقفة', ''];
+  if (settings.mode !== 'rules' && n >= min) return ['مُتعلَّمة (' + n + ' عينات)', 'acc'];
+  if (w.builtin && settings.mode !== 'learned') return ['قاعدة جاهزة' + (n ? ' + ' + n + '/' + min : ''), 'ok'];
+  return ['محتاجة ' + (min - n) + ' عينات', 'warn'];
+}
+function renderVocab() {
+  const d = $('vocabDash'); d.textContent = '';
+  vocab.forEach((w) => {
+    const [st, cls] = wordStatus(w);
+    const item = el('div', { className: 'vitem' + (w.enabled === false ? ' off' : '') });
+    const tryB = el('button', { className: 'ghost small', textContent: 'جرّب' });
+    tryB.onclick = () => announce({ id: w.id, conf: null, source: 'manual' });
+    item.append(el('span', { className: 'w', textContent: w.text }), el('span', { className: 'how', textContent: w.how || '—' }), el('span', { className: 'badge ' + cls, textContent: st }), tryB);
+    if (conn.kind === 'demo') {
+      const doB = el('button', { className: 'ghost small', textContent: '▶ نفّذ الحركة', title: 'خلّي الوضع التجريبي يعمل الحركة دي' });
+      doB.onclick = () => { const p = demoPatternFor(w.id); demo.perform(GESTURES[p](demo.synth.rnd)); };
+      item.append(doB);
+    }
+    d.append(item);
+  });
+  const t = $('teachList'); t.textContent = '';
+  vocab.forEach((w) => {
+    const [st, cls] = wordStatus(w);
+    const item = el('div', { className: 'vitem' + (teach.wordId === w.id ? ' sel' : '') + (w.enabled === false ? ' off' : '') });
+    const pr = el('div', { className: 'prog', title: w.samples.length + '/10' }, el('i'));
+    pr.firstChild.style.width = (w.samples.length * 10) + '%';
+    const sel = el('button', { className: 'small' + (teach.wordId === w.id ? '' : ' ghost'), textContent: teach.wordId === w.id ? 'مختارة' : 'اختار' });
+    sel.onclick = () => { teach.select(w.id); };
+    const ed = el('button', { className: 'ghost small', textContent: '✎', title: 'تعديل' });
+    ed.onclick = () => openWordForm(w);
+    const en = el('input', { type: 'checkbox', checked: w.enabled !== false, title: 'تفعيل/إيقاف' });
+    en.onchange = () => { w.enabled = en.checked; saveVocab(); renderVocab(); };
+    const del = el('button', { className: 'danger small', textContent: '🗑', title: 'حذف الكلمة' });
+    del.onclick = () => {
+      if (!confirm(`تحذف كلمة "${w.text}" وكل عيناتها؟`)) return;
+      vocab = vocab.filter((x) => x !== w);
+      if (teach.wordId === w.id) teach.select(null);
+      saveVocab(); renderVocab();
+    };
+    item.append(el('span', { className: 'w', textContent: w.text }), el('span', { className: 'how' }, el('span', { className: 'badge ' + cls, textContent: st })), pr, en, sel, ed, del);
+    t.append(item);
+  });
+  updateConnUI();
+}
+function openWordForm(w) {
+  $('wordForm').classList.remove('hidden');
+  $('wfId').value = w ? w.id : ''; $('wfText').value = w ? w.text : ''; $('wfSpeak').value = w && w.speak !== w.text ? w.speak : ''; $('wfHow').value = w ? w.how : '';
+  $('wfText').focus();
+}
+$('btnAddWord').onclick = () => openWordForm(null);
+$('wfCancel').onclick = () => $('wordForm').classList.add('hidden');
+$('wfSave').onclick = () => {
+  const text = $('wfText').value.trim();
+  if (!text) { $('wfText').focus(); return; }
+  const id = $('wfId').value;
+  if (!id && vocab.some((w) => w.text === text)) { showAlert('warn', 'dup', 'الكلمة موجودة', 'فيه كلمة بنفس الاسم في القايمة.'); return; }
+  if (id) { const w = wordById(id); w.text = text; w.speak = $('wfSpeak').value.trim() || text; w.how = $('wfHow').value.trim(); }
+  else {
+    const w = { id: 'w' + Date.now().toString(36), text, speak: $('wfSpeak').value.trim() || text, how: $('wfHow').value.trim(), builtin: false, enabled: true, samples: [] };
+    vocab.push(w); teach.select(w.id);
+  }
+  $('wordForm').classList.add('hidden');
+  saveVocab(); renderVocab();
+};
+$('btnResetVocab').onclick = () => {
+  if (!confirm('ترجّع الكلمات الخمسة الافتراضية وتمسح كل الكلمات والعينات اللي سجّلتها؟')) return;
+  vocab = JSON.parse(JSON.stringify(DEFAULT_VOCAB)); teach.select(null); saveVocab(); renderVocab();
+};
+$('btnExpVocab').onclick = () => download(`glove_vocab_${stamp()}.json`, JSON.stringify({ format: 'glove-vocab', version: 2, vocab }, null, 1), 'application/json');
+$('fileVocab').onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    const v = Array.isArray(j) ? j : j.vocab;
+    if (!Array.isArray(v)) throw new Error('الملف مافيهوش قايمة كلمات');
+    store.set(KEY_VOC, v); vocab = loadVocab(); saveVocab(); teach.select(null); renderVocab();
+    showAlert('ok', 'imp', 'اتستورد', vocab.length + ' كلمة.');
+  } catch (err) { showAlert('bad', 'imp', 'مقدرتش أقرا الملف', err.message); }
+};
+$('selMode').onchange = (e) => { settings.mode = e.target.value; saveSettings(); applySettings(); renderVocab(); };
+
+// ---------------- teach mode ----------------
+const teach = {
+  wordId: null, state: 'idle', buf: [], pendingTpl: null, t0: 0, timers: [],
+  select(id) {
+    this.cancel(); this.wordId = id;
+    const w = id && wordById(id);
+    $('recWordName').textContent = w ? '«' + w.text + '»' : 'اختار كلمة من القايمة';
+    $('recWordName').className = w ? '' : 'muted';
+    this.renderSamples(); renderVocab();
+  },
+  cancel() { this.timers.forEach(clearTimeout); this.timers = []; if (this.state === 'countdown' || this.state === 'recording') this.setState('idle', 'اتلغى'); },
+  setState(s, msg) { this.state = s; if (msg != null) $('recMsg').textContent = msg; updateConnUI(); },
+  start() {
+    const w = wordById(this.wordId);
+    if (!w) return;
+    if (conn.kind === 'none') return showAlert('info', 'rec', 'مفيش بيانات', 'اتصل بالحساس أو شغّل الوضع التجريبي علشان تسجّل.');
+    if (w.samples.length >= 10) return showAlert('warn', 'rec', 'وصلت للحد الأقصى (10 عينات)', 'امسح عينة قديمة الأول لو عايز تسجّل واحدة جديدة.');
+    this.pendingTpl = null; $('btnRecKeep').disabled = true; $('btnRecDrop').disabled = true; $('recInfo').textContent = '';
+    const dur = settings.recDur * 1000;
+    this.setState('countdown', 'استعد…');
+    [3, 2, 1].forEach((n, i) => this.timers.push(setTimeout(() => { $('recBig').textContent = n; beep(660, 0.08); }, i * 1000)));
+    if (conn.kind === 'demo') {
+      const p = demoPatternFor(w.id);
+      this.timers.push(setTimeout(() => demo.perform(GESTURES[p](demo.synth.rnd)), 2750));
+    }
+    this.timers.push(setTimeout(() => {
+      $('recBig').textContent = '● سجّل'; beep(990, 0.15);
+      this.buf = []; this.t0 = performance.now(); this.dur = dur;
+      this.setState('recording', 'اعمل الحركة دلوقتي');
+    }, 3000));
+  },
+  onSample(s) {
+    if (this.state !== 'recording') return;
+    this.buf.push(s);
+    const el2 = performance.now() - this.t0;
+    $('recProg').style.width = Math.min(100, (el2 / this.dur) * 100) + '%';
+    if (el2 >= this.dur) this.finish();
+  },
+  finish() {
+    $('recBig').textContent = '✓';
+    const exp = (this.dur / 1000) * 50, got = this.buf.length;
+    if (got < exp * 0.7) { this.setState('idle', `وصل ${got} عينة بس من ${Math.round(exp)} متوقعة — البيانات بتتقطع، جرّب تاني.`); return; }
+    this.pendingTpl = makeTemplate(this.buf, engine.learned.cfg.frames);
+    drawSample($('recPreview'), this.pendingTpl.frames, true);
+    $('recInfo').textContent = `${got} قراءة • طاقة الحركة ${this.pendingTpl.energy} °/ث`;
+    $('btnRecKeep').disabled = false; $('btnRecDrop').disabled = false;
+    const quiet = this.pendingTpl.energy < 30;
+    this.setState('review', quiet ? 'العينة دي هادية تقريباً (وضعية ثابتة). لو الكلمة حركة، يبقى ماتحرّكتش كفاية.' : 'راجع الرسم، واحفظ لو الحركة واضحة.');
+  },
+  keep() {
+    const w = wordById(this.wordId);
+    if (!w || !this.pendingTpl) return;
+    w.samples.push(this.pendingTpl); this.pendingTpl = null;
+    $('btnRecKeep').disabled = true; $('btnRecDrop').disabled = true;
+    saveVocab(); this.renderSamples(); renderVocab();
+    const min = engine.learned.cfg.minSamples;
+    this.setState('idle', w.samples.length >= min ? `اتحفظت ✓ الكلمة متفعّلة في التعرّف (${w.samples.length} عينات).` : `اتحفظت ✓ فاضل ${min - w.samples.length} عينات علشان تتفعّل.`);
+    $('recBig').textContent = '—'; $('recProg').style.width = '0';
+  },
+  drop() { this.pendingTpl = null; $('btnRecKeep').disabled = true; $('btnRecDrop').disabled = true; this.setState('idle', 'اتجاهلت'); $('recBig').textContent = '—'; $('recProg').style.width = '0'; },
+  renderSamples() {
+    const box = $('sampList'); box.textContent = '';
+    const w = wordById(this.wordId);
+    $('sampCount').textContent = w ? w.samples.length : 0;
+    const [st, cls] = w ? wordStatus(w) : ['—', ''];
+    $('recBadge').textContent = st; $('recBadge').className = 'badge ' + cls;
+    if (!w) return;
+    w.samples.forEach((s, i) => {
+      const cv = el('canvas');
+      const del = el('button', { textContent: '×', title: 'امسح العينة' });
+      del.onclick = () => { w.samples.splice(i, 1); saveVocab(); this.renderSamples(); renderVocab(); };
+      box.append(el('div', { className: 'samp' }, cv, el('small', { textContent: '#' + (i + 1) + ' • ' + (s.durationMs / 1000).toFixed(1) + 'ث' }), del));
+      requestAnimationFrame(() => drawSample(cv, s.frames, false));
+    });
+  },
+};
+$('btnRecord').onclick = () => teach.start();
+$('btnRecKeep').onclick = () => teach.keep();
+$('btnRecDrop').onclick = () => teach.drop();
+$('recDur').onchange = (e) => { settings.recDur = +e.target.value; saveSettings(); };
+$('btnCV').onclick = () => {
+  const words = vocab.filter((w) => w.samples.length >= 2);
+  const out = $('cvOut'); out.textContent = '';
+  if (words.length < 2) { out.textContent = 'محتاج على الأقل كلمتين، كل واحدة فيها عينتين أو أكتر.'; return; }
+  const r = crossValidate(words, engine.learned.cfg.band);
+  const pct = Math.round((r.correct / r.total) * 100);
+  out.append(el('p', { innerHTML: `<b>${r.correct} من ${r.total}</b> عينة اتصنّفت صح (${pct}%). <span class="muted">النتيجة محسوبة من العينات اللي إنت سجّلتها بس، ومش بديل عن اختبار حقيقي بحركات جديدة.</span>` }));
+  const tb = el('table'); tb.append(el('tr', { innerHTML: '<th>الكلمة</th><th>صح/الكل</th>' }));
+  words.forEach((w) => { const p = r.per[w.id]; tb.append(el('tr', {}, el('td', { textContent: w.text }), el('td', { className: 'mono', textContent: `${p.ok}/${p.n}` }))); });
+  out.append(tb);
+  const cf = Object.entries(r.confusions);
+  if (cf.length) out.append(el('p', { className: 'muted', textContent: 'لخبطة بين: ' + cf.map(([k, n]) => { const [a, b] = k.split('→'); return `${wordById(a).text} ← اتفهمت ${wordById(b).text} (${n})`; }).join('، ') + '. خلّي الحركتين مختلفين أكتر.' }));
+};
+let audioCtx = null;
+function beep(freq, dur) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.value = freq; g.gain.value = 0.06; o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) { /* audio is optional */ }
+}
+
+// ---------------- calibration wizard ----------------
+const wizard = {
+  step: 1, cal: null, verify: null,
+  go(n) {
+    this.step = n;
+    document.querySelectorAll('#tab-calib .wstep').forEach((d) => d.classList.toggle('hidden', +d.dataset.step !== n));
+    [...$('wSteps').children].forEach((li, i) => { li.className = i + 1 === n ? 'on' : i + 1 < n ? 'done' : ''; });
+    if (n === 2 && conn.kind === 'demo') demo.holdStill(9000);   // in demo mode, act as if the user put the glove down
+  },
+  stillStats(ms = 1000) {
+    const t1 = hist.length ? hist[hist.length - 1].t : 0;
+    const w = hist.filter((p) => p.t > t1 - ms);
+    if (w.length < 20) return null;
+    const sd = (k) => { const m = avg(w.map((p) => p[k])); return Math.sqrt(avg(w.map((p) => (p[k] - m) ** 2))); };
+    return { gStd: (sd('gx') + sd('gy') + sd('gz')) / 3, aStd: (sd('ax') + sd('ay') + sd('az')) / 3, n: w.length,
+      gMean: ['gx', 'gy', 'gz'].map((k) => avg(w.map((p) => p[k]))), aMag: avg(w.map((p) => Math.hypot(p.ax, p.ay, p.az))), az: avg(w.map((p) => p.az)) };
+  },
+  tick() {
+    if (currentTab !== 'calib') return;
+    const rate = arrivals.length / 2;
+    if (this.step === 1) {
+      const st = this.stillStats(500);
+      $('c1conn').className = conn.kind !== 'none' ? 'ok' : 'bad';
+      $('c1data').className = rate > 40 ? 'ok' : conn.kind === 'none' ? '' : 'bad';
+      $('c1flat').className = st ? (st.az > 0.9 ? 'ok' : 'bad') : '';
+      $('w1Next').disabled = !(conn.kind !== 'none' && rate > 20);
+    } else if (this.step === 2) {
+      const st = this.stillStats(1000);
+      if (!st) { $('stillTxt').textContent = 'مستني بيانات…'; $('w2Start').disabled = true; return; }
+      const still = st.gStd < 2.5 && st.aStd < 0.02;
+      this.stillSince = still ? this.stillSince || performance.now() : 0;
+      const okLong = still && performance.now() - this.stillSince > 1000;
+      $('stillMeter').classList.toggle('moving', !still);
+      $('stillFill').style.width = Math.max(5, 100 - Math.min(95, st.gStd * 15)) + '%';
+      $('stillTxt').textContent = `تذبذب الجيروسكوب ${st.gStd.toFixed(2)} °/ث • تذبذب المقياس ${st.aStd.toFixed(3)} g ${still ? '✓ ثابت' : '✕ فيه حركة'}`;
+      $('w2Start').disabled = !okLong;
+    } else if (this.step === 3 && this.cal) {
+      const el2 = performance.now() - this.cal.t0;
+      $('w3Prog').style.width = Math.min(100, (el2 / this.cal.expect) * 100) + '%';
+      if (el2 > 10000 && !this.cal.done) this.fail('ما وصلش رد من الـ firmware خلال 10 ثواني. اتأكد إن البوردة متصلة وإن الـ firmware بيفهم الأمر c.');
+    }
+  },
+  startCal() {
+    this.go(3);
+    $('w3Retry').classList.add('hidden'); $('w3Prog').parentElement.className = 'bar';
+    $('w3Msg').textContent = 'بنعمل المعايرة… ماتحرّكش القفاز.';
+    $('w3Sub').textContent = '';
+    this.cal = { t0: performance.now(), expect: conn.fw.startsWith('v1') ? 1800 : 3300, started: false, done: false };
+    if (conn.kind === 'demo') demo.holdStill(4500);
+    sendCmd('c').then((ok) => { if (!ok) this.fail('مقدرتش أبعت الأمر للبوردة.'); });
+  },
+  onStatus(low) {
+    if (this.step !== 3 || !this.cal || this.cal.done) return;
+    if (low.startsWith('calibrating')) { this.cal.started = true; $('w3Sub').textContent = 'الـ firmware بدأ المعايرة…'; }
+    else if (low.startsWith('cal ok')) { this.cal.done = true; $('w3Sub').textContent = 'الانحراف اللي اتشال: ' + low.replace('cal ok', '').trim(); this.toVerify(); }
+    else if (low.startsWith('cal fail')) this.fail(low.includes('moving') ? 'القفاز اتحرّك أثناء المعايرة. ثبّته وجرّب تاني.' : 'الـ firmware رجّع خطأ: ' + low);
+    else if (low === 'ready' && this.cal.started) { this.cal.done = true; this.toVerify(); }   // firmware v1: "# calibrating" then "# ready"
+  },
+  fail(msg) {
+    if (this.cal) this.cal.done = true;
+    $('w3Msg').textContent = '✕ ' + msg; $('w3Prog').parentElement.className = 'bar bad'; $('w3Retry').classList.remove('hidden');
+  },
+  toVerify() {
+    $('w3Prog').style.width = '100%';
+    setTimeout(() => { this.go(4); $('w4Msg').textContent = 'بنقيس ثانيتين بعد المعايرة…'; $('w4Body').textContent = ''; this.verify = { t0: performance.now() }; filter.reset(); }, 500);
+  },
+  onSample() {
+    if (this.step === 4 && this.verify && !this.verify.done && performance.now() - this.verify.t0 > 2200) {
+      this.verify.done = true;
+      const st = this.stillStats(2000);
+      if (!st) return;
+      const rows = [
+        ['متوسط gx بعد المعايرة', st.gMean[0].toFixed(2) + ' °/ث', '|x| < 1.5', Math.abs(st.gMean[0]) < 1.5],
+        ['متوسط gy بعد المعايرة', st.gMean[1].toFixed(2) + ' °/ث', '|x| < 1.5', Math.abs(st.gMean[1]) < 1.5],
+        ['متوسط gz بعد المعايرة', st.gMean[2].toFixed(2) + ' °/ث', '|x| < 1.5', Math.abs(st.gMean[2]) < 1.5],
+        ['ضوضاء الجيروسكوب (σ)', st.gStd.toFixed(2) + ' °/ث', '< 2.5', st.gStd < 2.5],
+        ['مقدار الجاذبية |a|', st.aMag.toFixed(3) + ' g', '0.95 – 1.05', st.aMag > 0.95 && st.aMag < 1.05],
+      ];
+      rows.forEach(([a, b, c, ok]) => $('w4Body').append(el('tr', {}, el('td', { textContent: a }), el('td', { className: 'mono', textContent: b }), el('td', { className: 'mono small muted', textContent: c }), el('td', { textContent: ok ? '✓' : '✕', style: 'color:' + (ok ? 'var(--ok)' : 'var(--bad)') }))));
+      const all = rows.every((r) => r[3]);
+      $('w4Msg').textContent = all ? '✓ المعايرة كويسة.' : 'فيه بنود برّه الحدود: لو القفاز كان بيتحرّك أعد المعايرة. لو |a| بعيد عن 1 g يبقى المقياس محتاج مراجعة (أو الحساس مش مثبّت كويس).';
+    }
+  },
+};
+$('w1Next').onclick = () => wizard.go(2);
+$('w2Back').onclick = () => wizard.go(1);
+$('w2Start').onclick = () => wizard.startCal();
+$('w3Retry').onclick = () => wizard.go(2);
+$('w4Retry').onclick = () => wizard.go(2);
+$('w4Done').onclick = () => { wizard.go(1); showTab('dash'); };
+setInterval(() => wizard.tick(), 200);
+
+// ---------------- speech ----------------
+let voices = [];
+function autoVoice() {
+  return voices.find((v) => /^ar[-_]EG/i.test(v.lang)) || voices.find((v) => /^ar/i.test(v.lang)) || null;
+}
+function loadVoices() {
+  const sel = $('setVoice'); sel.textContent = '';
+  if (!('speechSynthesis' in window)) { $('voiceInfo').textContent = 'المتصفح ده مابيدعمش النطق. الكلمة هتظهر مكتوبة بس.'; sel.disabled = true; return; }
+  voices = speechSynthesis.getVoices();
+  const ar = voices.filter((v) => /^ar/i.test(v.lang)), other = voices.filter((v) => !/^ar/i.test(v.lang));
+  sel.append(el('option', { value: '', textContent: 'تلقائي (أول صوت عربي)' }));
+  const grp = (label, list) => { if (!list.length) return; const g = el('optgroup', { label }); list.forEach((v) => g.append(el('option', { value: v.voiceURI, textContent: `${v.name} (${v.lang})` }))); sel.append(g); };
+  grp('عربي', ar); grp('لغات تانية', other);
+  sel.value = voices.some((v) => v.voiceURI === settings.voiceURI) ? settings.voiceURI : '';
+  const v = currentVoice();
+  $('voiceInfo').textContent = v ? 'الصوت: ' + v.name : ar.length ? '' : 'مفيش صوت عربي متسطّب على الجهاز. الكلمة هتظهر مكتوبة، وتقدر تضيف صوت عربي من إعدادات النظام (Windows: الوقت واللغة ← الكلام).';
+}
+function currentVoice() { return voices.find((v) => v.voiceURI === settings.voiceURI) || autoVoice(); }
+if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = loadVoices;
+let ttsWarned = false;
+function speak(text) {
+  if (settings.mute || !('speechSynthesis' in window) || !text) return;
+  if (!voices.length) voices = speechSynthesis.getVoices();
+  if (!voices.length) return;          // no voices installed: the word is shown in writing (explained in Settings)
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    const v = currentVoice();
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'ar-EG';
+    u.rate = settings.rate;
+    u.onerror = (e) => { if (!ttsWarned && !['interrupted', 'canceled'].includes(e.error)) ttsWarned = true, showAlert('warn', 'tts', 'النطق ما اشتغلش', 'الخطأ: ' + e.error + '. ممكن المتصفح محتاج ضغطة على الصفحة الأول، أو الصوت المختار مش متاح.'); };
+    speechSynthesis.speak(u);
+  } catch (e) { /* speech is optional */ }
+}
+function setMute(m) { settings.mute = m; saveSettings(); $('setMute').checked = m; $('btnMute').textContent = m ? '🔇' : '🔊'; if (m && 'speechSynthesis' in window) speechSynthesis.cancel(); }
+$('btnMute').onclick = () => setMute(!settings.mute);
+$('setMute').onchange = (e) => setMute(e.target.checked);
+$('setVoice').onchange = (e) => { settings.voiceURI = e.target.value; saveSettings(); loadVoices(); };
+$('setRate').oninput = (e) => { settings.rate = +e.target.value; $('rateVal').textContent = settings.rate.toFixed(1) + '×'; saveSettings(); };
+$('btnTestVoice').onclick = () => { const m = settings.mute; settings.mute = false; speak('مرحبا، أنا القفاز الذكي'); settings.mute = m; };
+
+// ---------------- settings bindings ----------------
+const SLIDERS = [
+  ['setSwingT', 'swingT', 'vSwingT', (v) => v + ' °/ث'], ['setMinSw', 'minSwings', 'vMinSw', (v) => v],
+  ['setMinConf', 'minConf', 'vMinConf', (v) => Math.round(v * 100) + '%'], ['setCool', 'cooldownMs', 'vCool', (v) => (v / 1000).toFixed(1) + ' ث'],
+  ['setSens', 'sensitivity', 'vSens', (v) => v.toFixed(2) + '×'], ['setAlpha', 'alpha', 'vAlpha', (v) => v.toFixed(3)],
+];
+function syncSettingsUI() {
+  SLIDERS.forEach(([id, key, out, fmt]) => { $(id).value = settings[key]; $(out).textContent = fmt(settings[key]); });
+  $('setTheme').value = settings.theme; $('setAutoRe').checked = settings.autoReconnect; $('setMute').checked = settings.mute;
+  $('setRate').value = settings.rate; $('rateVal').textContent = (+settings.rate).toFixed(1) + '×';
+  $('selMode').value = settings.mode; $('recDur').value = String(settings.recDur); $('selWindow').value = String(settings.windowS);
+  $('btnMute').textContent = settings.mute ? '🔇' : '🔊';
+}
+SLIDERS.forEach(([id, key, out, fmt]) => ($(id).oninput = (e) => { settings[key] = +e.target.value; $(out).textContent = fmt(settings[key]); saveSettings(); applySettings(); dirty = true; }));
+$('btnResetRec').onclick = () => { ['swingT', 'minSwings', 'minConf', 'cooldownMs', 'sensitivity', 'alpha'].forEach((k) => (settings[k] = DEFAULT_SETTINGS[k])); saveSettings(); syncSettingsUI(); applySettings(); };
+$('setTheme').onchange = (e) => { settings.theme = e.target.value; saveSettings(); applyTheme(); };
+$('setAutoRe').onchange = (e) => { settings.autoReconnect = e.target.checked; saveSettings(); };
+$('btnWipe').onclick = () => {
+  if (!confirm('تمسح كل الإعدادات والكلمات والعينات المحفوظة في المتصفح ده؟')) return;
+  try { localStorage.removeItem(KEY_SET); localStorage.removeItem(KEY_VOC); } catch (e) {}
+  settings = Object.assign({}, DEFAULT_SETTINGS); vocab = JSON.parse(JSON.stringify(DEFAULT_VOCAB));
+  syncSettingsUI(); applySettings(); applyTheme(); teach.select(null); renderVocab();
+};
+
+// ---------------- charts ----------------
+let frozen = null, hover = { A: null, G: null };
+$('btnFreeze').onclick = toggleFreeze;
+function toggleFreeze() {
+  frozen = frozen ? null : hist.slice();
+  $('btnFreeze').textContent = frozen ? '▶ كمّل' : '⏸ إيقاف مؤقت (Freeze)';
+  $('frozenTag').classList.toggle('hidden', !frozen); dirty = true;
+}
+$('selWindow').onchange = (e) => { settings.windowS = +e.target.value; saveSettings(); dirty = true; };
+function niceScale(m) {
+  const steps = [0.1, 0.25, 0.5, 1, 2, 2.5, 5, 10, 25, 50, 100, 200, 250, 500, 1000];
+  const step = steps.find((s) => m / s <= 4) || 1000;
+  return { step, max: Math.max(step, Math.ceil(m / step) * step) };
+}
+function setupCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  return { g, W, H };
+}
+function lowerBound(arr, t) { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m].t < t) lo = m + 1; else hi = m; } return lo; }
+function drawChart(cv, data, keys, opt, hoverX) {
+  const { g, W, H } = setupCanvas(cv);
+  const padL = 50, padR = 10, padT = 10, padB = 22, pw = W - padL - padR, ph = H - padT - padB;
+  const C = { grid: css('--grid'), text: css('--muted'), line: css('--line') };
+  const colors = [css('--c-x'), css('--c-y'), css('--c-z')];
+  g.font = '11px ui-monospace,Consolas,monospace'; g.direction = 'ltr';
+  const winMs = settings.windowS * 1000;
+  const tEnd = data.length ? data[data.length - 1].t : 0, tStart = tEnd - winMs;
+  const i0 = Math.max(0, lowerBound(data, tStart) - 1);
+  let m = opt.minRange;
+  for (let i = i0; i < data.length; i++) for (const k of keys) { const a = Math.abs(data[i][k]); if (a > m) m = a; }
+  if (opt.thr) m = Math.max(m, opt.thr * 1.3);
+  const { step, max } = niceScale(m * 1.05);
+  const y = (v) => padT + ph / 2 - (v / max) * (ph / 2);
+  const x = (t) => padL + ((t - tStart) / winMs) * pw;
+  g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let v = -max; v <= max + 1e-9; v += step) {
+    g.strokeStyle = Math.abs(v) < 1e-9 ? C.line : C.grid; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(padL, Math.round(y(v)) + 0.5); g.lineTo(W - padR, Math.round(y(v)) + 0.5); g.stroke();
+    g.fillStyle = C.text; g.fillText((Math.abs(v) < 1e-9 ? '0' : +v.toFixed(2)) + '', padL - 6, y(v));
+  }
+  g.save(); g.translate(11, padT + ph / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText(opt.unit, 0, 0); g.restore();
+  const tickS = settings.windowS <= 10 ? 1 : settings.windowS <= 30 ? 5 : 10;
+  g.textAlign = 'center'; g.textBaseline = 'top';
+  for (let s = 0; s <= settings.windowS; s += tickS) {
+    const xx = Math.round(x(tEnd - s * 1000)) + 0.5;
+    g.strokeStyle = C.grid; g.beginPath(); g.moveTo(xx, padT); g.lineTo(xx, padT + ph); g.stroke();
+    g.fillStyle = C.text; g.fillText(s === 0 ? '0 s' : '-' + s + ' s', Math.min(W - padR - 12, Math.max(padL + 10, xx)), padT + ph + 5);
+  }
+  if (opt.thr) {
+    g.setLineDash([5, 5]); g.strokeStyle = C.text; g.globalAlpha = 0.7;
+    [opt.thr, -opt.thr].forEach((v) => { g.beginPath(); g.moveTo(padL, y(v)); g.lineTo(W - padR, y(v)); g.stroke(); });
+    g.setLineDash([]); g.globalAlpha = 1;
+  }
+  g.save(); g.beginPath(); g.rect(padL, padT, pw, ph); g.clip();
+  const n = data.length - i0, every = Math.max(1, Math.floor(n / (pw * 1.5)));
+  keys.forEach((k, ki) => {
+    g.strokeStyle = colors[ki]; g.lineWidth = 1.8; g.lineJoin = 'round'; g.beginPath();
+    let first = true;
+    for (let i = i0; i < data.length; i += every) { const p = data[i]; if (first) { g.moveTo(x(p.t), y(p[k])); first = false; } else g.lineTo(x(p.t), y(p[k])); }
+    g.stroke();
+  });
+  g.restore();
+  let hs = null;
+  if (hoverX != null && data.length) {
+    const t = tStart + ((hoverX - padL) / pw) * winMs;
+    const j = Math.min(data.length - 1, lowerBound(data, t));
+    hs = data[j];
+    if (hs && hs.t >= tStart) {
+      const xx = x(hs.t);
+      g.strokeStyle = C.text; g.beginPath(); g.moveTo(xx, padT); g.lineTo(xx, padT + ph); g.stroke();
+      keys.forEach((k, ki) => { g.fillStyle = colors[ki]; g.beginPath(); g.arc(xx, y(hs[k]), 3.5, 0, 7); g.fill(); });
+      g.fillStyle = C.text; g.textAlign = 'left'; g.textBaseline = 'top';
+      g.fillText(((hs.t - tEnd) / 1000).toFixed(2) + ' s', Math.min(xx + 6, W - 60), padT + 2);
+    } else hs = null;
+  }
+  return hs;
+}
+function legend(boxId, keys, labels, s, unit, digits) {
+  const box = $(boxId);
+  if (!box.childElementCount) keys.forEach((k, i) => box.append(el('span', {}, el('i', { style: `background:var(--c-${'xyz'[i]})` }), el('span', { textContent: labels[i] }), el('b', { id: boxId + k }))));
+  keys.forEach((k) => ($(boxId + k).textContent = s ? (s[k] >= 0 ? '+' : '') + s[k].toFixed(digits) + ' ' + unit : '—'));
+}
+['A', 'G'].forEach((K) => {
+  const cv = $('chart' + K);
+  cv.addEventListener('mousemove', (e) => { const r = cv.getBoundingClientRect(); hover[K] = e.clientX - r.left; hover.A = hover.G = hover[K]; dirty = true; });
+  cv.addEventListener('mouseleave', () => { hover.A = hover.G = null; dirty = true; });
+});
+function drawSample(cv, frames, big) {
+  const { g, W, H } = setupCanvas(cv);
+  const colors = [css('--c-x'), css('--c-y'), css('--c-z')];
+  g.strokeStyle = css('--grid'); g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
+  let m = 0.5; frames.forEach((f) => { for (let k = 0; k < 3; k++) m = Math.max(m, Math.abs(f[k])); });
+  for (let k = 0; k < 3; k++) {
+    g.strokeStyle = colors[k]; g.lineWidth = big ? 2 : 1.4; g.beginPath();
+    frames.forEach((f, i) => { const xx = (i / (frames.length - 1)) * W, yy = H / 2 - (f[k] / m) * (H / 2 - 4); i ? g.lineTo(xx, yy) : g.moveTo(xx, yy); });
+    g.stroke();
+  }
+  if (big) { g.fillStyle = css('--muted'); g.font = '11px system-ui'; g.direction = 'ltr'; g.fillText('gyro x/y/z (normalised)', 6, 12); }
+}
+
+// ---------------- 3D hand ----------------
+function boxMesh(c, s, color, rotZ = 0) {
+  const [cx, cy, cz] = c, [sx, sy, sz] = s.map((v) => v / 2), cr = Math.cos(rotZ), sr = Math.sin(rotZ);
+  const V = [];
+  for (const dx of [-1, 1]) for (const dy of [-1, 1]) for (const dz of [-1, 1]) { const x = dx * sx, yy = dy * sy; V.push([cx + x * cr - yy * sr, cy + x * sr + yy * cr, cz + dz * sz]); }
+  const F = [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]];
+  return F.map((f) => ({ v: f.map((i) => V[i]), color }));
+}
+let HAND = null;
+function buildHand() {
+  const glove = css('--glove'), acc = css('--accent');
+  HAND = [
+    ...boxMesh([0, 0, 0], [8, 8, 1.8], glove),
+    ...[[2.9, 6.3], [0.95, 6.9], [-0.95, 6.4], [-2.9, 5.1]].flatMap(([yy, L]) => boxMesh([4 + L / 2 + 0.1, yy, -0.05], [L, 1.75, 1.55], glove)),
+    ...boxMesh([1.4, 5.0, -0.2], [4.6, 1.8, 1.5], glove, 0.55),
+    ...boxMesh([0.2, 0, 1.15], [2.6, 2.0, 0.45], acc),
+  ];
+}
+const rotX = (p, a) => [p[0], p[1] * Math.cos(a) - p[2] * Math.sin(a), p[1] * Math.sin(a) + p[2] * Math.cos(a)];
+const rotY = (p, a) => [p[0] * Math.cos(a) + p[2] * Math.sin(a), p[1], -p[0] * Math.sin(a) + p[2] * Math.cos(a)];
+const rotZ = (p, a) => [p[0] * Math.cos(a) - p[1] * Math.sin(a), p[0] * Math.sin(a) + p[1] * Math.cos(a), p[2]];
+function shade(hex, f) {
+  const m = hex.replace('#', ''); const n = parseInt(m.length === 3 ? m.split('').map((c) => c + c).join('') : m, 16);
+  const r = Math.min(255, ((n >> 16) & 255) * f), gg = Math.min(255, ((n >> 8) & 255) * f), b = Math.min(255, (n & 255) * f);
+  return `rgb(${r | 0},${gg | 0},${b | 0})`;
+}
+function drawHand(roll, pitch, yaw) {
+  const cv = $('pose3d');
+  const { g, W, H } = setupCanvas(cv);
+  if (!HAND) buildHand();
+  const cam = (p) => {                   // hand frame -> world -> camera
+    let q = rotX(p, roll * D2R); q = rotY(q, -pitch * D2R); q = rotZ(q, yaw * D2R);
+    q = [-q[1], q[2], -q[0]];              // X fingers -> away from viewer, Z back of hand -> up
+    q = rotY(q, -0.6); q = rotX(q, 0.42);
+    return q;
+  };
+  const f = 42, k = Math.min(W, H) / 22, cx = W / 2, cy = H / 2 + 6;
+  const proj = (q) => { const s = f / (f - q[2]); return [cx + q[0] * s * k, cy - q[1] * s * k]; };
+  // floor shadow
+  g.fillStyle = css('--grid'); g.beginPath(); g.ellipse(cx, cy + 6 * k, 8 * k, 2.2 * k, 0, 0, 7); g.fill();
+  const L = [-0.35, 0.8, 0.5], ln = Math.hypot(...L);
+  const faces = HAND.map((fc) => {
+    const v = fc.v.map(cam);
+    const a = v[1].map((x, i) => x - v[0][i]), b = v[2].map((x, i) => x - v[0][i]);
+    let n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const nn = Math.hypot(...n) || 1; n = n.map((x) => x / nn);
+    const ctr = [0, 1, 2].map((i) => avg(v.map((p) => p[i])));
+    const toCam = [-ctr[0], -ctr[1], f - ctr[2]];
+    if (n[0] * toCam[0] + n[1] * toCam[1] + n[2] * toCam[2] < 0) n = n.map((x) => -x);   // light the side we see
+    return { v, n, z: ctr[2], color: fc.color };
+  }).sort((a, b) => a.z - b.z);                                                          // painter's algorithm
+  faces.forEach((fc) => {
+    const lum = 0.5 + 0.6 * Math.max(0, (fc.n[0] * L[0] + fc.n[1] * L[1] + fc.n[2] * L[2]) / ln);
+    g.fillStyle = shade(fc.color, lum); g.strokeStyle = shade(fc.color, lum * 0.8); g.lineWidth = 0.8;
+    g.beginPath(); fc.v.forEach((p, i) => { const [sx, sy] = proj(p); i ? g.lineTo(sx, sy) : g.moveTo(sx, sy); }); g.closePath(); g.fill(); g.stroke();
+  });
+  // body axes
+  const o = proj(cam([0.2, 0, 1.4]));
+  [['X', [5.5, 0, 1.4], '--c-x'], ['Y', [0.2, 4.5, 1.4], '--c-y'], ['Z', [0.2, 0, 5.2], '--c-z']].forEach(([lab, p, c]) => {
+    const e = proj(cam(p));
+    g.strokeStyle = css(c); g.fillStyle = css(c); g.lineWidth = 2.2;
+    g.beginPath(); g.moveTo(o[0], o[1]); g.lineTo(e[0], e[1]); g.stroke();
+    g.beginPath(); g.arc(e[0], e[1], 3, 0, 7); g.fill();
+    g.font = 'bold 12px system-ui'; g.direction = 'ltr'; g.fillText(lab, e[0] + 5, e[1] - 4);
+  });
+  g.fillStyle = css('--muted'); g.font = '11px system-ui'; g.direction = 'rtl'; g.textAlign = 'right';
+  g.fillText('X = ناحية الصوابع • Z = ضهر الإيد', W - 8, 16);
+}
+$('chkYaw').onchange = (e) => { $('roYawBox').classList.toggle('dim', !e.target.checked); dirty = true; };
+$('btnZeroYaw').onclick = () => { filter.yaw = 0; dirty = true; };
+
+// ---------------- render loop ----------------
+function render() {
+  if (dirty) {
+    dirty = false;
+    if (currentTab === 'dash') {
+      const data = frozen || hist;
+      const hsA = drawChart($('chartA'), data, ['ax', 'ay', 'az'], { minRange: 1.2, unit: 'g' }, hover.A);
+      const hsG = drawChart($('chartG'), data, ['gx', 'gy', 'gz'], { minRange: 120, unit: 'deg/s', thr: settings.swingT }, hover.G);
+      const cur = data.length ? data[data.length - 1] : null;
+      legend('legA', ['ax', 'ay', 'az'], ['ax', 'ay', 'az'], hsA || cur, 'g', 3);
+      legend('legG', ['gx', 'gy', 'gz'], ['gx لفّ', 'gy رسغ', 'gz يمين/شمال'], hsG || cur, '°/s', 1);
+      const p = cur || { roll: 0, pitch: 0, yaw: 0 };
+      const showYaw = $('chkYaw').checked;
+      drawHand(cur ? p.roll : 0, cur ? p.pitch : 0, showYaw && cur ? p.yaw : 0);
+      $('roRoll').textContent = cur ? p.roll.toFixed(1) + '°' : '—';
+      $('roPitch').textContent = cur ? p.pitch.toFixed(1) + '°' : '—';
+      $('roYaw').textContent = cur && showYaw ? p.yaw.toFixed(0) + '°' : '—';
+      const d = engine.rule.debug, ld = engine.learned.debug;
+      $('dbg').textContent =
+        `rules: swings x:${d.swings.gx} y:${d.swings.gy} z:${d.swings.gz} | dominance:${(d.dominance || 0).toFixed(2)} | rhythm cv:${(d.rhythmCV || 0).toFixed(2)} | still:${d.still ? 'yes' : 'no'} | fingersUp:${d.fingersUp ? 'yes' : 'no'} | pose:${d.pose || '-'}` +
+        (d.cand ? ` | cand:${d.cand.id} ${(d.cand.conf * 100).toFixed(0)}%` : '') + (d.rejected ? ` | rejected:${d.rejected}` : '') +
+        `\nlearned: models:${engine.learned.models.length} | ` + (ld.cands.length ? ld.cands.map((c) => `${c.id} d=${c.d.toFixed(3)} r=${c.ratio.toFixed(2)}`).join(' ; ') : '-') +
+        `\nmode:${engine.mode} | source:${conn.kind} | bad lines:${conn.badLines}`;
+    }
+  }
+  requestAnimationFrame(render);
+}
+
+// ---------------- keyboard ----------------
+document.addEventListener('keydown', (e) => {
+  if (e.target.closest('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'Space' && currentTab === 'dash') { e.preventDefault(); toggleFreeze(); }
+  else if (e.key === 'm' || e.key === 'M') setMute(!settings.mute);
+  else if (e.key === 'd' || e.key === 'D') $('btnDemo').click();
+});
+window.addEventListener('resize', () => (dirty = true));
+window.addEventListener('error', (e) => showAlert('bad', 'jserr', 'حصل خطأ داخلي في الصفحة', e.message + ' — جرّب تعمل Refresh. لو اتكرر، صدّر القراءات وابعتها للفريق.'));
+
+// ---------------- boot ----------------
+syncSettingsUI(); applyTheme(); applySettings(); loadVoices(); renderVocab(); renderLog(); updateConnUI();
+requestAnimationFrame(render);
+(() => {   // URL options for presentations: ?demo=1&tab=teach&theme=light
+  const q = new URLSearchParams(location.search);
+  if (q.get('theme')) { settings.theme = q.get('theme'); applyTheme(); }
+  if (q.get('tab')) showTab(q.get('tab'));
+  if (q.get('demo') === '1') startDemo();
+})();
+</script>
+</body>
+</html>
